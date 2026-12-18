@@ -193,14 +193,18 @@
                 <p class="text-xs text-slate-500 font-medium mt-0.5">Расчет стоимости позиций и общего веса отправления</p>
             </div>
 
-            <div class="flex items-center gap-2 w-full sm:w-auto">
+           <div class="flex items-center gap-2 w-full sm:w-auto">
                 <div class="relative flex-1 sm:w-64">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     <input type="text" id="search-input" oninput="renderItems()" placeholder="Поиск по позициям..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none shadow-sm">
                 </div>
-                <button onclick="openAddModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 shadow-sm transition">
+                <button id="edit-mode-btn" onclick="toggleEditMode()" title="Режим редактирования позиций" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 shrink-0 shadow-sm transition">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    <span id="edit-mode-label" class="hidden sm:inline">Изменить</span>
+                </button>
+                <button id="add-item-btn" onclick="openAddModal()" class="hidden bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shrink-0 shadow-sm transition">
                     <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
-                    <span>Добавить</span>
+                    <span class="hidden sm:inline">Добавить</span>
                 </button>
             </div>
         </header>
@@ -329,11 +333,35 @@
             { id: "item_20", name: "Защита спинок сидений", weight: null, price: 3000, order: 20 }
         ];
 
-        let deliveryItems = [];
+let deliveryItems = [];
         let quantities = {}; // { [id]: qty }
         let editingItemId = null;
+        let isEditMode = false;
         let realtimeSubscribed = false;
         let _mobileCartTimer = null;
+
+        function toggleEditMode(forceState) {
+            isEditMode = typeof forceState === 'boolean' ? forceState : !isEditMode;
+            const btn = document.getElementById('edit-mode-btn');
+            const label = document.getElementById('edit-mode-label');
+            const addBtn = document.getElementById('add-item-btn');
+
+            if (btn && label) {
+                if (isEditMode) {
+                    btn.className = 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 shrink-0 shadow-sm transition';
+                    label.innerText = 'Готово';
+                    label.classList.remove('hidden');
+                } else {
+                    btn.className = 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 shrink-0 shadow-sm transition';
+                    label.innerText = 'Изменить';
+                    label.classList.add('hidden', 'sm:inline');
+                }
+            }
+            if (addBtn) addBtn.classList.toggle('hidden', !isEditMode);
+
+            renderItems();
+            updateSummary();
+        }
 
         const _RU_FMT = new Intl.NumberFormat('ru-RU');
         const fmt = (n) => _RU_FMT.format(Math.round(Number(n) || 0)) + ' ₽';
@@ -463,6 +491,7 @@
             localStorage.removeItem('sales_dash_pass');
             localStorage.removeItem('sales_dash_data');
             try { sessionStorage.removeItem(CACHE_CART_KEY); } catch (e) {}
+            if (isEditMode) toggleEditMode(false);
             if (calcRef && realtimeSubscribed) {
                 calcRef.off();
                 realtimeSubscribed = false;
@@ -571,9 +600,10 @@
 
                 card.innerHTML = `
                     <div class="mb-4">
-                        <!-- Верхняя панель: вес + кнопки управления -->
+<!-- Верхняя панель: вес + кнопки управления -->
                         <div class="flex items-center justify-between gap-2 mb-2.5">
                             ${weightBadge}
+                            ${isEditMode ? `
                             <div class="flex items-center gap-0.5 shrink-0">
                                 <button onclick="openEditModal('${escapeHtml(item.id)}')" title="Редактировать карточку" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -581,7 +611,7 @@
                                 <button onclick="deleteCalcItem('${escapeHtml(item.id)}')" title="Удалить позицию" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                 </button>
-                            </div>
+                            </div>` : ''}
                         </div>
 
                         <!-- Название позиции -->
@@ -680,8 +710,12 @@
                         ? `<div class="mt-2 mb-2 pl-2 border-l-2 border-slate-100"><div class="text-xs text-slate-500">Вес: ${itemWeight} кг × ${qty} = ${+(rowWeight.toFixed(2))} кг</div></div>`
                         : '';
 
+                    const cartCardInteractive = isEditMode
+                        ? `cursor-pointer hover:border-blue-300" onclick="openEditModal('${escapeHtml(item.id)}')"`
+                        : `"`;
+
                     rowsHtml.push(`
-                        <div class="bg-white p-4 rounded-[1rem] border border-slate-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.03)] mb-3 relative cursor-pointer hover:border-blue-300 transition-colors group" onclick="openEditModal('${escapeHtml(item.id)}')">
+                        <div class="bg-white p-4 rounded-[1rem] border border-slate-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.03)] mb-3 relative transition-colors group ${cartCardInteractive}>
                             <button class="absolute top-2 right-2 text-slate-300 hover:text-rose-500 transition-colors p-2 rounded-lg opacity-100 md:opacity-0 group-hover:opacity-100 focus:opacity-100" onclick="removeFromCart(event, '${escapeHtml(item.id)}')">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                             </button>
