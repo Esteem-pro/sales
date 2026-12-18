@@ -884,12 +884,7 @@ if (heroTotal > 0) {
             globalScreen.classList.add('hidden');
             incomeScreen.classList.add('hidden');
             
-            // Сбрасываем трансформацию шапок при смене вкладки, чтобы не оказаться на новой вкладке без шапки
-            const pNav = document.getElementById('portal-nav');
-            const mHead = document.getElementById('main-header');
-            if (pNav) pNav.style.transform = 'translateY(0)';
-            if (mHead) mHead.style.transform = 'translateY(0)';
-            lastScrollTop = 0;
+if (window.resetNavHeader) window.resetNavHeader();
 
             if (tabName === 'personal') {
                 dashScreen.classList.remove('hidden');
@@ -1703,21 +1698,21 @@ if (summaryEl && summaryContainer) {
             document.getElementById('global-debt-sum').innerText = formatMoney(totalDebt);
         }
 
+// ============================================
+        // ЛОГИКА СКРЫТИЯ/ПОКАЗА НАВИГАЦИИ ПРИ СКРОЛЛЕ (RESIZE OBSERVER + rAF)
         // ============================================
-        // ЛОГИКА СКРЫТИЯ/ПОКАЗА НАВИГАЦИИ ПРИ СКРОЛЛЕ (GPU-ОПТИМИЗИРОВАННАЯ)
-        // ============================================
-        let lastScrollTop = 0;
         const portalNav = document.getElementById('portal-nav');
-        const extraHeader = document.getElementById('main-header'); // Доп. шапка только для аналитики
+        const extraHeader = document.getElementById('main-header');
+        let _isNavHidden = false;
 
-        // Сделали функцию глобальной, чтобы ее можно было вызывать после логина
         window.initScrollLayout = () => {
             if (!portalNav) return;
-            const navH = portalNav.offsetHeight;
+            const navH = portalNav.offsetHeight || 60;
             const headerH = extraHeader ? extraHeader.offsetHeight : 0;
-            
+
             document.documentElement.style.setProperty('--nav-height', navH + 'px');
-            
+            document.documentElement.style.setProperty('--header-height', headerH + 'px');
+
             document.querySelectorAll('.scroll-area').forEach(area => {
                 let spacer = area.querySelector('.safe-spacer');
                 if (!spacer) {
@@ -1725,33 +1720,54 @@ if (summaryEl && summaryContainer) {
                     spacer.className = 'safe-spacer shrink-0 w-full';
                     area.insertBefore(spacer, area.firstChild);
                 }
-                // Проставляем высоту спейсера
                 spacer.style.height = (navH + headerH) + 'px';
             });
         };
 
+        window.resetNavHeader = () => {
+            _isNavHidden = false;
+            if (portalNav) portalNav.style.transform = 'translateY(0)';
+            if (extraHeader) extraHeader.style.transform = 'translateY(0)';
+            document.body.classList.remove('nav-hidden');
+            window.initScrollLayout();
+        };
+
         if (portalNav) {
-            // Вызываем при загрузке (когда дашборд может быть скрыт, что даст 0px)
             setTimeout(window.initScrollLayout, 50);
-            window.addEventListener('resize', window.initScrollLayout);
+            window.addEventListener('resize', window.initScrollLayout, { passive: true });
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(window.initScrollLayout).observe(portalNav);
+                if (extraHeader) new ResizeObserver(window.initScrollLayout).observe(extraHeader);
+            }
 
             document.querySelectorAll('.scroll-area').forEach(scrollArea => {
-                scrollArea.addEventListener('scroll', function() {
-                    let currentScroll = this.scrollTop;
-                    let maxScroll = this.scrollHeight - this.clientHeight;
-                    
-                    if (currentScroll <= 0 || currentScroll >= maxScroll - 5) return;
-                    if (Math.abs(currentScroll - lastScrollTop) <= 5) return;
+                let ticking = false;
+                let lastScrollY = 0;
 
-                    if (currentScroll > lastScrollTop && currentScroll > 50) {
-                        portalNav.style.transform = 'translateY(-100%)'; 
-                        if (extraHeader) extraHeader.style.transform = 'translateY(calc(-1 * var(--nav-height)))';
-                    } else {
-                        portalNav.style.transform = 'translateY(0)'; 
-                        if (extraHeader) extraHeader.style.transform = 'translateY(0)';
+                scrollArea.addEventListener('scroll', function() {
+                    const currentScroll = this.scrollTop;
+                    const maxScroll = this.scrollHeight - this.clientHeight;
+                    if (currentScroll < 0 || (maxScroll > 0 && currentScroll >= maxScroll - 5)) return;
+
+                    if (!ticking) {
+                        window.requestAnimationFrame(() => {
+                            const delta = currentScroll - lastScrollY;
+                            if (currentScroll > 50 && delta > 6 && !_isNavHidden) {
+                                _isNavHidden = true;
+                                portalNav.style.transform = 'translateY(-100%)';
+                                if (extraHeader) extraHeader.style.transform = 'translateY(calc(-1 * var(--nav-height)))';
+                                document.body.classList.add('nav-hidden');
+                            } else if ((delta < -6 || currentScroll <= 20) && _isNavHidden) {
+                                _isNavHidden = false;
+                                portalNav.style.transform = 'translateY(0)';
+                                if (extraHeader) extraHeader.style.transform = 'translateY(0)';
+                                document.body.classList.remove('nav-hidden');
+                            }
+                            lastScrollY = Math.max(0, currentScroll);
+                            ticking = false;
+                        });
+                        ticking = true;
                     }
-                    
-                    lastScrollTop = currentScroll;
                 }, { passive: true });
             });
         }
