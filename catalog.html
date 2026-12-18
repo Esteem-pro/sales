@@ -178,27 +178,34 @@
         </div>
     </div>
 
-    <script>
-        function logout() {
-            localStorage.removeItem('sales_dash_user');
-            localStorage.removeItem('sales_dash_pass');
-            localStorage.removeItem('sales_dash_data');
-            window.location.href = 'index.html';
-        }
+<script>
+        // ==========================================
+        // 1. КОНФИГУРАЦИЯ И СОСТОЯНИЕ
+        // ==========================================
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzK-6RUJcQYZykSwtZWq5CawXYcrL5MGWGddzvq3HOKsFXY3Vxl5C39htR0qVhRBCzC/exec';
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQcZaUg1LNjHtFku3mI5B6_xYDitZkRM94rlESJLKVqpMeMHkwqRUelOGkbuZ365Znq296r3zixxONC/pub?gid=0&single=true&output=csv&t=" + Date.now();
 
         const COL_NAME = 0;   // A
         const COL_PRICE = 3;  // D
         const COL_INCOME = 7; // H
-        
-        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQcZaUg1LNjHtFku3mI5B6_xYDitZkRM94rlESJLKVqpMeMHkwqRUelOGkbuZ365Znq296r3zixxONC/pub?gid=0&single=true&output=csv" + "&t=" + new Date().getTime();
-        
+
+        const CACHE_KEY_CSV = 'es_catalog_csv_cache_v2';
+        const CACHE_KEY_CART = 'es_catalog_cart_v2';
+        const CACHE_KEY_MEM = 'es_catalog_mem_v2';
+
         let database = [];
         let cart = [];
-        let catalogMemory = {}; 
+        let catalogMemory = {};
         let currentSelection = null;
-        
-        const fmt = (n) => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
-        
+
+        let _catalogCards = [];
+        let _emptyStateEl = null;
+        let _mobileCartTimer = null;
+        let _lastCsvHash = '';
+
+        const _RU_FMT = new Intl.NumberFormat('ru-RU');
+        const fmt = (n) => _RU_FMT.format(Math.round((+n || 0) * 100) / 100) + ' ₽';
+
         const esc = (str) => {
             if (!str) return '';
             return String(str).replace(/[&<>'"]/g, match => ({
@@ -206,117 +213,224 @@
             })[match]);
         };
 
-        document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-        let lastTouchEnd = 0;
-        document.addEventListener('touchend', function (event) {
-            let now = (new Date()).getTime();
-            if (now - lastTouchEnd <= 300) { event.preventDefault(); }
-            lastTouchEnd = now;
-        }, false);
+        // ==========================================
+        // 2. АВТОРИЗАЦИЯ И КЭШ КОРЗИНЫ
+        // ==========================================
+        function logout() {
+            localStorage.removeItem('sales_dash_user');
+            localStorage.removeItem('sales_dash_pass');
+            localStorage.removeItem('sales_dash_data');
+            try {
+                sessionStorage.removeItem(CACHE_KEY_CSV);
+                sessionStorage.removeItem(CACHE_KEY_CART);
+                sessionStorage.removeItem(CACHE_KEY_MEM);
+            } catch (e) {}
+            window.location.href = 'index.html';
+        }
 
-        function renderSkeleton() {
-            const grid = document.getElementById('esGrid');
-            grid.innerHTML = "";
-            for(let i=0; i<8; i++) {
-                grid.innerHTML += `
-                    <div class="bg-white p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] animate-pulse flex flex-col justify-between min-h-[120px]">
-                        <div class="h-4 bg-slate-200 rounded w-3/4 mb-4"></div>
-                        <div class="h-4 bg-slate-200 rounded w-1/2 mb-6"></div>
-                        <div class="h-5 bg-slate-200 rounded w-1/3 mt-auto"></div>
-                    </div>
-                `;
+        async function verifyAuthSilently() {
+            const name = localStorage.getItem('sales_dash_user');
+            const pass = localStorage.getItem('sales_dash_pass');
+            if (!name || !pass) {
+                logout();
+                return;
+            }
+            try {
+                const date = new Date();
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ name, pass, month: date.getMonth() + 1, year: date.getFullYear() })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    localStorage.setItem('sales_dash_data', JSON.stringify(result.data));
+                } else {
+                    logout();
+                }
+            } catch (e) {
+                console.warn('Фоновая проверка авторизации пропущена:', e);
             }
         }
 
-        if(typeof Papa === 'undefined') { setTimeout(initApp, 1000); } else { initApp(); }
+        function _loadPersistedCart() {
+            try {
+                const savedCart = sessionStorage.getItem(CACHE_KEY_CART);
+                const savedMem = sessionStorage.getItem(CACHE_KEY_MEM);
+                if (savedCart) cart = JSON.parse(savedCart) || [];
+                if (savedMem) catalogMemory = JSON.parse(savedMem) || {};
+            } catch (e) {
+                cart = [];
+                catalogMemory = {};
+            }
+        }
 
-        function initApp() {
-            renderSkeleton();
-            Papa.parse(SHEET_URL, {
-                download: true, header: false,
-                complete: function(results) { processData(results.data); },
-                error: function() { document.getElementById('esGrid').innerHTML = "<div class='col-span-full text-center text-rose-500 py-10 font-medium'>Ошибка загрузки данных</div>"; }
-            });
+        function _savePersistedCart() {
+            try {
+                sessionStorage.setItem(CACHE_KEY_CART, JSON.stringify(cart));
+                sessionStorage.setItem(CACHE_KEY_MEM, JSON.stringify(catalogMemory));
+            } catch (e) {}
+        }
+
+        // Защита от случайного зума двойным тапом на iOS
+        document.addEventListener('gesturestart', (e) => e.preventDefault());
+        let _lastTouchEnd = 0;
+        document.addEventListener('touchend', (event) => {
+            const now = Date.now();
+            if (now - _lastTouchEnd <= 300) event.preventDefault();
+            _lastTouchEnd = now;
+        }, false);
+
+        // ==========================================
+        // 3. ЗАГРУЗКА И ПАРСИНГ ПРАЙС-ЛИСТА
+        // ==========================================
+        function renderSkeleton() {
+            const grid = document.getElementById('esGrid');
+            if (!grid || database.length > 0) return;
+            const cardHtml = `
+                <div class="bg-white p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] animate-pulse flex flex-col justify-between min-h-[120px]">
+                    <div class="h-4 bg-slate-200 rounded w-3/4 mb-4"></div>
+                    <div class="h-4 bg-slate-200 rounded w-1/2 mb-6"></div>
+                    <div class="h-5 bg-slate-200 rounded w-1/3 mt-auto"></div>
+                </div>`;
+            grid.innerHTML = cardHtml.repeat(8);
         }
 
         function parsePrice(str) {
-            if(!str) return { val:0, isPercent:false };
-            let s = str.toString().trim();
-            if(s.includes('%')) {
-                return { val: parseFloat(s.replace(',','.').replace(/[^0-9.]/g, '')), isPercent: true };
+            if (!str) return { val: 0, isPercent: false, isRequest: false };
+            const s = String(str).trim();
+            if (s.includes('%')) {
+                return { val: parseFloat(s.replace(',', '.').replace(/[^0-9.]/g, '')) || 0, isPercent: true, isRequest: false };
             }
-            if(s.toLowerCase().includes('запрос')) return { val:0, isPercent:false, isRequest:true };
-            let clean = s.replace(/[^0-9]/g, ''); 
-            return { val: parseInt(clean) || 0, isPercent: false };
+            if (s.toLowerCase().includes('запрос')) return { val: 0, isPercent: false, isRequest: true };
+            const clean = s.replace(/[^0-9]/g, '');
+            return { val: parseInt(clean, 10) || 0, isPercent: false, isRequest: false };
         }
 
         function processData(rows) {
+            if (!rows || !rows.length) return;
+
+            const rawHash = JSON.stringify(rows);
+            if (rawHash === _lastCsvHash && database.length > 0) return;
+            _lastCsvHash = rawHash;
+
+            try {
+                sessionStorage.setItem(CACHE_KEY_CSV, rawHash);
+            } catch (e) {}
+
             database = [];
             let currentGroup = null;
             let isAddons = false;
 
-            rows.forEach((row) => {
-                if(!row[COL_NAME]) return; 
-                let name = row[COL_NAME].trim();
-                if(name === "") return;
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r];
+                if (!row || !row[COL_NAME]) continue;
+                const name = String(row[COL_NAME]).trim();
+                if (name === "") continue;
 
-                let priceRaw = row[COL_PRICE];
-                let isHeader = (!priceRaw || priceRaw.trim() === "") 
-                               && !name.toLowerCase().includes("позиция")
-                               && !name.toLowerCase().includes("себестоимость");
+                const nameLower = name.toLowerCase();
+                const priceRaw = row[COL_PRICE];
+                const isHeader = (!priceRaw || String(priceRaw).trim() === "")
+                    && !nameLower.includes("позиция")
+                    && !nameLower.includes("себестоимость");
 
-                if(name.toLowerCase().includes("доп. элементы")) {
-                    isAddons = true; return; 
+                if (nameLower.includes("доп. элементы")) {
+                    isAddons = true;
+                    continue;
                 }
 
-                if(isHeader) {
+                if (isHeader) {
                     currentGroup = { title: name, items: [], addons: [] };
                     database.push(currentGroup);
                     isAddons = false;
-                } else if(currentGroup && !name.toLowerCase().includes("позиция")) {
-                    let p = parsePrice(row[COL_PRICE]);
-                    let inc = parsePrice(row[COL_INCOME]);
-                    let item = { name, price: p.val, isPercent: p.isPercent, isRequest: p.isRequest, income: inc.val };
-                    
-                    if(isAddons) currentGroup.addons.push(item);
+                } else if (currentGroup && !nameLower.includes("позиция")) {
+                    const p = parsePrice(row[COL_PRICE]);
+                    const inc = parsePrice(row[COL_INCOME]);
+                    const item = { name, price: p.val, isPercent: p.isPercent, isRequest: p.isRequest, income: inc.val };
+
+                    if (isAddons) currentGroup.addons.push(item);
                     else currentGroup.items.push(item);
                 }
-            });
+            }
 
             database = database.filter(g => g.items.length > 0 || g.addons.length > 0);
-            renderCatalog();
+
+            database.forEach(group => {
+                let minP = Infinity;
+                for (let i = 0; i < group.items.length; i++) {
+                    const it = group.items[i];
+                    if (!it.isPercent && !it.isRequest && it.price > 0 && it.price < minP) {
+                        minP = it.price;
+                    }
+                }
+                group._priceText = (minP !== Infinity && minP > 0)
+                    ? `от ${fmt(minP)}`
+                    : (group.items.some(i => i.isPercent) ? "Расчет %" : "По запросу");
+
+                group._searchStr = (
+                    group.title + ' ' +
+                    group.items.map(i => i.name).join(' ') + ' ' +
+                    group.addons.map(a => a.name).join(' ')
+                ).toLowerCase();
+            });
+
+            _buildCatalogDOMOnce();
+            const searchInput = document.getElementById('esSearch');
+            renderCatalog(searchInput ? searchInput.value : "");
         }
 
-        function renderCatalog(filter = "") {
+        function _buildCatalogDOMOnce() {
             const grid = document.getElementById('esGrid');
-            grid.innerHTML = "";
-            let lower = filter.toLowerCase();
+            if (!grid) return;
+
+            const frag = document.createDocumentFragment();
+            _catalogCards = [];
 
             database.forEach((group, idx) => {
-                let match = group.title.toLowerCase().includes(lower) || group.items.some(i => i.name.toLowerCase().includes(lower));
-                if(!match) return;
-
-                let prices = group.items.map(i => i.isPercent ? 0 : i.price);
-                let minP = Math.min(...prices);
-                let priceText = minP > 0 ? `от ${fmt(minP)}` : (group.items.some(i=>i.isPercent) ? "Расчет %" : "По запросу");
-
-                let card = document.createElement('div');
+                const card = document.createElement('div');
                 card.className = 'bg-white p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] hover:border-blue-400 hover:shadow-[0_8px_25px_-5px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[120px] relative group';
                 card.onclick = () => openModalFromCatalog(idx);
                 card.innerHTML = `
                     <div class="font-bold text-slate-800 text-sm sm:text-base leading-snug mb-3 group-hover:text-blue-700 transition-colors">${esc(group.title)}</div>
-                    <div class="mt-auto font-extrabold text-blue-600 text-base">${priceText}</div>
+                    <div class="mt-auto font-extrabold text-blue-600 text-base">${group._priceText}</div>
                 `;
-                grid.appendChild(card);
+                frag.appendChild(card);
+                _catalogCards.push({ el: card, searchStr: group._searchStr });
             });
-            
-            if(grid.innerHTML === "") {
-                grid.innerHTML = "<div class='col-span-full text-center text-slate-500 py-10 font-medium'>Ничего не найдено</div>";
+
+            _emptyStateEl = document.createElement('div');
+            _emptyStateEl.className = 'col-span-full text-center text-slate-500 py-10 font-medium hidden';
+            _emptyStateEl.textContent = 'Ничего не найдено';
+            frag.appendChild(_emptyStateEl);
+
+            grid.innerHTML = '';
+            grid.appendChild(frag);
+        }
+
+        function renderCatalog(filter = "") {
+            if (_catalogCards.length === 0 && database.length > 0) {
+                _buildCatalogDOMOnce();
+            }
+            const lower = filter.trim().toLowerCase();
+            let visibleCount = 0;
+
+            for (let i = 0; i < _catalogCards.length; i++) {
+                const item = _catalogCards[i];
+                const match = !lower || item.searchStr.includes(lower);
+                item.el.classList.toggle('hidden', !match);
+                if (match) visibleCount++;
+            }
+
+            if (_emptyStateEl) {
+                _emptyStateEl.classList.toggle('hidden', visibleCount > 0 || database.length === 0);
             }
         }
 
+        // ==========================================
+        // 4. МОДАЛЬНОЕ ОКНО ВЫБОРА КОМПЛЕКТАЦИИ
+        // ==========================================
         function openModalFromCatalog(idx) {
-            let saved = catalogMemory[idx];
+            const saved = catalogMemory[idx];
             if (saved) {
                 currentSelection = JSON.parse(JSON.stringify(saved));
                 currentSelection.mode = 'new';
@@ -328,318 +442,391 @@
         }
 
         function openModalFromCart(cartIndex) {
-            let item = cart[cartIndex];
-            let groupIdx = database.findIndex(g => g.title === item.title);
-            let group = database[groupIdx];
-            let addonsMap = {};
-            item.addons.forEach(savedAddon => {
-                let foundIdx = group.addons.findIndex(a => a.name === savedAddon.name);
-                if(foundIdx !== -1) addonsMap[foundIdx] = savedAddon.qty;
+            const item = cart[cartIndex];
+            if (!item) return;
+            const groupIdx = database.findIndex(g => g.title === item.title);
+            if (groupIdx === -1) return;
+
+            const group = database[groupIdx];
+            const addonsMap = {};
+            (item.addons || []).forEach(savedAddon => {
+                const foundIdx = group.addons.findIndex(a => a.name === savedAddon.name);
+                if (foundIdx !== -1) addonsMap[foundIdx] = savedAddon.qty;
             });
             let baseIdx = group.items.findIndex(b => b.name === item.base.name);
-            if(baseIdx === -1) baseIdx = 0;
+            if (baseIdx === -1) baseIdx = 0;
 
-            currentSelection = { groupIdx: groupIdx, baseIdx: baseIdx, baseQty: item.baseQty, addons: addonsMap, mode: 'edit', cartIdx: cartIndex };
+            currentSelection = {
+                groupIdx,
+                baseIdx,
+                baseQty: item.baseQty,
+                addons: addonsMap,
+                mode: 'edit',
+                cartIdx: cartIndex
+            };
             renderModalContent();
         }
 
-function renderModalContent() {
-    let group = database[currentSelection.groupIdx];
-    
-    document.getElementById('esModalTitle').innerText = (currentSelection.mode === 'edit' ? "Редактирование" : esc(group.title));
-    const btn = document.getElementById('esModalBtn');
-    if(currentSelection.mode === 'edit') {
-        btn.innerText = "Сохранить";
-        btn.className = "bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold transition-colors";
-    } else {
-        btn.innerText = "Добавить";
-        btn.className = "bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-xl font-bold transition-colors";
-    }
+        function renderModalContent() {
+            const group = database[currentSelection.groupIdx];
+            if (!group) return;
 
-    const bList = document.getElementById('esBasesList');
-    bList.innerHTML = "";
-    let bases = group.items.length ? group.items : [{name: "База", price:0}];
-    
-    bases.forEach((item, i) => {
-        // ИЗМЕНЕНИЕ: проверяем item.isRequest
-        let pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
-        let isActive = (i === currentSelection.baseIdx);
-        
-        let activeClasses = isActive 
-            ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm" 
-            : "border-slate-200 bg-white hover:border-blue-300";
-            
-        let radioStyle = isActive 
-            ? "border-[5px] border-blue-600 bg-white" 
-            : "border-2 border-slate-300 bg-white";
+            document.getElementById('esModalTitle').innerText = (currentSelection.mode === 'edit' ? "Редактирование" : group.title);
+            const btn = document.getElementById('esModalBtn');
+            if (currentSelection.mode === 'edit') {
+                btn.innerText = "Сохранить";
+                btn.className = "bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold transition-colors";
+            } else {
+                btn.innerText = "Добавить";
+                btn.className = "bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-xl font-bold transition-colors";
+            }
 
-        bList.innerHTML += `
-            <div class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} cursor-pointer transition-all" onclick="selectBase(${i})">
-                <div class="flex items-center gap-3">
-                    <div class="w-5 h-5 rounded-full flex-shrink-0 ${radioStyle} shadow-sm transition-all"></div>
-                    <span class="font-semibold text-sm ${isActive ? 'text-blue-900' : 'text-slate-700'}">${esc(item.name)}</span>
-                </div>
-                <span class="font-extrabold text-sm whitespace-nowrap ml-3 ${isActive ? 'text-blue-600' : 'text-slate-900'}">${pText}</span>
-            </div>`;
-    });
+            const bList = document.getElementById('esBasesList');
+            const bases = group.items.length ? group.items : [{ name: "База", price: 0 }];
 
-    const aList = document.getElementById('esAddonsList');
-    const aCont = document.getElementById('esAddonsContainer');
-    aList.innerHTML = "";
-    
-    if(group.addons.length === 0) {
-        aCont.classList.add('hidden');
-    } else {
-        aCont.classList.remove('hidden');
-        group.addons.forEach((item, i) => {
-            // ИЗМЕНЕНИЕ: проверяем item.isRequest
-            let pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
-            let qty = currentSelection.addons[i] || 0;
-            let isActive = qty > 0;
-            
-            let activeClasses = isActive ? "border-blue-400 bg-blue-50/70 shadow-sm" : "border-slate-200 bg-white hover:border-blue-300";
+            bList.innerHTML = bases.map((item, i) => {
+                const pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
+                const isActive = (i === currentSelection.baseIdx);
+                const activeClasses = isActive
+                    ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-blue-300";
+                const radioStyle = isActive
+                    ? "border-[5px] border-blue-600 bg-white"
+                    : "border-2 border-slate-300 bg-white";
 
-            aList.innerHTML += `
-                <div class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} transition-colors">
-                    <div class="flex flex-col">
-                        <span class="font-semibold text-sm text-slate-700 leading-tight">${esc(item.name)}</span>
-                        <span class="font-bold text-xs text-slate-500 mt-0.5">${pText}</span>
-                    </div>
-                    <div class="flex items-center gap-2 bg-white border border-slate-200 p-1 rounded-full shadow-sm ml-3 shrink-0">
-                        <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, -1)">-</button>
-                        <span id="esAddonQty_${i}" class="w-4 text-center font-bold text-sm ${isActive ? 'text-slate-900' : 'text-slate-400'}">${qty}</span>
-                        <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, 1)">+</button>
-                    </div>
-                </div>`;
-        });
-    }
-    
-    document.getElementById('esBaseQtyVal').innerText = currentSelection.baseQty;
-    
-    const modal = document.getElementById('esModal');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    document.body.classList.add('modal-open');
-    updateCalc();
-}
+                return `
+                    <div data-base-row="${i}" class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} cursor-pointer transition-all" onclick="selectBase(${i})">
+                        <div class="flex items-center gap-3">
+                            <div data-base-radio="${i}" class="w-5 h-5 rounded-full flex-shrink-0 ${radioStyle} shadow-sm transition-all"></div>
+                            <span data-base-title="${i}" class="font-semibold text-sm ${isActive ? 'text-blue-900' : 'text-slate-700'}">${esc(item.name)}</span>
+                        </div>
+                        <span data-base-price="${i}" class="font-extrabold text-sm whitespace-nowrap ml-3 ${isActive ? 'text-blue-600' : 'text-slate-900'}">${pText}</span>
+                    </div>`;
+            }).join('');
 
-        function closeModal() { 
+            const aList = document.getElementById('esAddonsList');
+            const aCont = document.getElementById('esAddonsContainer');
+
+            if (group.addons.length === 0) {
+                aCont.classList.add('hidden');
+                aList.innerHTML = "";
+            } else {
+                aCont.classList.remove('hidden');
+                aList.innerHTML = group.addons.map((item, i) => {
+                    const pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
+                    const qty = currentSelection.addons[i] || 0;
+                    const isActive = qty > 0;
+                    const activeClasses = isActive ? "border-blue-400 bg-blue-50/70 shadow-sm" : "border-slate-200 bg-white hover:border-blue-300";
+
+                    return `
+                        <div class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} transition-colors">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-sm text-slate-700 leading-tight">${esc(item.name)}</span>
+                                <span class="font-bold text-xs text-slate-500 mt-0.5">${pText}</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white border border-slate-200 p-1 rounded-full shadow-sm ml-3 shrink-0">
+                                <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, -1)">-</button>
+                                <span id="esAddonQty_${i}" class="w-4 text-center font-bold text-sm ${isActive ? 'text-slate-900' : 'text-slate-400'}">${qty}</span>
+                                <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, 1)">+</button>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            document.getElementById('esBaseQtyVal').innerText = currentSelection.baseQty;
+
+            const modal = document.getElementById('esModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('modal-open');
+            updateCalc();
+        }
+
+        function closeModal() {
             const modal = document.getElementById('esModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            document.body.classList.remove('modal-open'); 
+            document.body.classList.remove('modal-open');
         }
 
-        window.selectBase = function(i) { currentSelection.baseIdx = i; renderModalContent(); }
+        function selectBase(newIdx) {
+            if (!currentSelection || currentSelection.baseIdx === newIdx) return;
+            const prevIdx = currentSelection.baseIdx;
+            currentSelection.baseIdx = newIdx;
 
-        window.changeBaseQty = function(delta) {
-            let newQty = currentSelection.baseQty + delta;
-            if(newQty < 1) newQty = 1;
+            const bList = document.getElementById('esBasesList');
+            const toggleRow = (idx, active) => {
+                const row = bList.querySelector(`[data-base-row="${idx}"]`);
+                if (!row) return;
+                const radio = bList.querySelector(`[data-base-radio="${idx}"]`);
+                const title = bList.querySelector(`[data-base-title="${idx}"]`);
+                const price = bList.querySelector(`[data-base-price="${idx}"]`);
+                row.className = `flex justify-between items-center p-3 rounded-xl border ${active ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm' : 'border-slate-200 bg-white hover:border-blue-300'} cursor-pointer transition-all`;
+                if (radio) radio.className = `w-5 h-5 rounded-full flex-shrink-0 ${active ? 'border-[5px] border-blue-600 bg-white' : 'border-2 border-slate-300 bg-white'} shadow-sm transition-all`;
+                if (title) title.className = `font-semibold text-sm ${active ? 'text-blue-900' : 'text-slate-700'}`;
+                if (price) price.className = `font-extrabold text-sm whitespace-nowrap ml-3 ${active ? 'text-blue-600' : 'text-slate-900'}`;
+            };
+
+            toggleRow(prevIdx, false);
+            toggleRow(newIdx, true);
+            updateCalc();
+        }
+
+        function changeBaseQty(delta) {
+            const newQty = Math.max(1, currentSelection.baseQty + delta);
             currentSelection.baseQty = newQty;
             document.getElementById('esBaseQtyVal').innerText = newQty;
             updateCalc();
         }
 
-        window.changeAddonQty = function(idx, delta) {
-            let currentQty = currentSelection.addons[idx] || 0;
-            let newQty = currentQty + delta;
-            if(newQty < 0) newQty = 0;
-            
-            if(newQty === 0) delete currentSelection.addons[idx];
+        function changeAddonQty(idx, delta) {
+            const currentQty = currentSelection.addons[idx] || 0;
+            const newQty = Math.max(0, currentQty + delta);
+
+            if (newQty === 0) delete currentSelection.addons[idx];
             else currentSelection.addons[idx] = newQty;
-            
-            let span = document.getElementById(`esAddonQty_${idx}`);
-            span.innerText = newQty;
-            if(newQty > 0) {
-                span.classList.remove('text-slate-400'); span.classList.add('text-slate-900');
-                span.parentElement.parentElement.classList.add('border-blue-400', 'bg-blue-50/70', 'shadow-sm');
-                span.parentElement.parentElement.classList.remove('border-slate-200', 'bg-white');
-            } else {
-                span.classList.add('text-slate-400'); span.classList.remove('text-slate-900');
-                span.parentElement.parentElement.classList.remove('border-blue-400', 'bg-blue-50/70', 'shadow-sm');
-                span.parentElement.parentElement.classList.add('border-slate-200', 'bg-white');
+
+            const span = document.getElementById(`esAddonQty_${idx}`);
+            if (span) {
+                span.innerText = newQty;
+                const rowEl = span.parentElement && span.parentElement.parentElement;
+                if (newQty > 0) {
+                    span.classList.remove('text-slate-400');
+                    span.classList.add('text-slate-900');
+                    if (rowEl) {
+                        rowEl.classList.add('border-blue-400', 'bg-blue-50/70', 'shadow-sm');
+                        rowEl.classList.remove('border-slate-200', 'bg-white');
+                    }
+                } else {
+                    span.classList.add('text-slate-400');
+                    span.classList.remove('text-slate-900');
+                    if (rowEl) {
+                        rowEl.classList.remove('border-blue-400', 'bg-blue-50/70', 'shadow-sm');
+                        rowEl.classList.add('border-slate-200', 'bg-white');
+                    }
+                }
             }
             updateCalc();
         }
 
-function updateCalc() {
-    let group = database[currentSelection.groupIdx];
-    let base = group.items.length ? group.items[currentSelection.baseIdx] : {price:0};
-    let total = 0; 
-    let percentStr = "";
-    let hasRequest = false;
+        function updateCalc() {
+            const group = database[currentSelection.groupIdx];
+            if (!group) return;
+            const base = group.items.length ? group.items[currentSelection.baseIdx] : { price: 0 };
+            let total = 0;
+            let percentStr = "";
+            let hasRequest = false;
 
-    if(base.isRequest) {
-        hasRequest = true;
-    } else if(base.isPercent) {
-        percentStr = ` + ${base.price}%`;
-    } else {
-        total += base.price * currentSelection.baseQty;
-    }
-    
-    for (const [idx, qty] of Object.entries(currentSelection.addons)) {
-        let add = group.addons[idx];
-        if(add.isRequest) {
-            hasRequest = true;
-        } else if(add.isPercent) {
-            percentStr += ` + ${add.price}%`;
-        } else {
-            total += add.price * qty;
-        }
-    }
-    
-    let finalStr = "";
-    if (total === 0 && hasRequest) {
-        finalStr = "По запросу" + percentStr;
-    } else if (hasRequest) {
-        finalStr = fmt(total) + " + По запросу" + percentStr;
-    } else {
-        finalStr = fmt(total) + percentStr;
-    }
-    
-    document.getElementById('esModalPrice').innerText = finalStr;
-}
-
-        function confirmAddToCart() {
-            let group = database[currentSelection.groupIdx];
-            let baseItem = group.items.length ? group.items[currentSelection.baseIdx] : {name:"Товар", price:0, income:0};
-            let selectedAddons = [];
-            for (const [idx, qty] of Object.entries(currentSelection.addons)) {
-                selectedAddons.push({ ...group.addons[idx], qty: qty });
+            if (base.isRequest) {
+                hasRequest = true;
+            } else if (base.isPercent) {
+                percentStr = ` + ${base.price}%`;
+            } else {
+                total += base.price * currentSelection.baseQty;
             }
-            
+
+            for (const [idx, qty] of Object.entries(currentSelection.addons)) {
+                const add = group.addons[idx];
+                if (!add) continue;
+                if (add.isRequest) {
+                    hasRequest = true;
+                } else if (add.isPercent) {
+                    percentStr += ` + ${add.price}%`;
+                } else {
+                    total += add.price * qty;
+                }
+            }
+
+            let finalStr = "";
+            if (total === 0 && hasRequest) {
+                finalStr = "По запросу" + percentStr;
+            } else if (hasRequest) {
+                finalStr = fmt(total) + " + По запросу" + percentStr;
+            } else {
+                finalStr = fmt(total) + percentStr;
+            }
+
+            document.getElementById('esModalPrice').innerText = finalStr;
+        }
+
+        // ==========================================
+        // 5. КОРЗИНА И МОБИЛЬНАЯ ШТОРКА
+        // ==========================================
+        function confirmAddToCart() {
+            const group = database[currentSelection.groupIdx];
+            const baseItem = group.items.length ? group.items[currentSelection.baseIdx] : { name: "Товар", price: 0, income: 0 };
+            const selectedAddons = [];
+            for (const [idx, qty] of Object.entries(currentSelection.addons)) {
+                if (group.addons[idx]) selectedAddons.push({ ...group.addons[idx], qty });
+            }
+
             catalogMemory[currentSelection.groupIdx] = {
-                groupIdx: currentSelection.groupIdx, baseIdx: currentSelection.baseIdx,
-                baseQty: currentSelection.baseQty, addons: {...currentSelection.addons}
+                groupIdx: currentSelection.groupIdx,
+                baseIdx: currentSelection.baseIdx,
+                baseQty: currentSelection.baseQty,
+                addons: { ...currentSelection.addons }
             };
 
-            let newItem = { title: group.title, base: baseItem, baseQty: currentSelection.baseQty, addons: selectedAddons };
+            const newItem = { title: group.title, base: baseItem, baseQty: currentSelection.baseQty, addons: selectedAddons };
 
-            if(currentSelection.mode === 'edit') cart[currentSelection.cartIdx] = newItem;
+            if (currentSelection.mode === 'edit') cart[currentSelection.cartIdx] = newItem;
             else cart.push(newItem);
-            
+
             closeModal();
             renderCart();
-            
-            if(window.innerWidth <= 768 && cart.length === 1) {
+
+            if (window.innerWidth <= 768 && cart.length === 1) {
                 const widget = document.getElementById('esCartWidget');
                 const arrow = document.getElementById('mobile-cart-arrow');
                 widget.classList.add('is-open');
                 arrow.style.transform = 'rotate(180deg)';
-                setTimeout(() => { widget.classList.remove('is-open'); arrow.style.transform = 'rotate(0deg)'; }, 2500);
+                if (_mobileCartTimer) clearTimeout(_mobileCartTimer);
+                _mobileCartTimer = setTimeout(() => {
+                    widget.classList.remove('is-open');
+                    arrow.style.transform = 'rotate(0deg)';
+                    _mobileCartTimer = null;
+                }, 2500);
             }
         }
 
-function renderCart() {
-    let fixedSum = 0, fixedInc = 0;
-    cart.forEach(c => {
-        if(!c.base.isPercent && !c.base.isRequest) { fixedSum += c.base.price * c.baseQty; fixedInc += c.base.income * c.baseQty; }
-        c.addons.forEach(a => { if(!a.isPercent && !a.isRequest) { fixedSum += a.price * a.qty; fixedInc += a.income * a.qty; } });
-    });
+        function renderCart() {
+            let fixedSum = 0, fixedInc = 0;
+            for (let i = 0; i < cart.length; i++) {
+                const c = cart[i];
+                if (!c.base.isPercent && !c.base.isRequest) {
+                    fixedSum += c.base.price * c.baseQty;
+                    fixedInc += c.base.income * c.baseQty;
+                }
+                for (let j = 0; j < c.addons.length; j++) {
+                    const a = c.addons[j];
+                    if (!a.isPercent && !a.isRequest) {
+                        fixedSum += a.price * a.qty;
+                        fixedInc += a.income * a.qty;
+                    }
+                }
+            }
 
-    let total = fixedSum, totalInc = fixedInc;
-    const list = document.getElementById('esCartItems');
-    list.innerHTML = "";
+            let total = fixedSum, totalInc = fixedInc;
+            let globalHasRequest = false;
+            const list = document.getElementById('esCartItems');
 
-    cart.forEach((c, idx) => {
-        let itemTotalCost = 0; 
-        let basePriceText = "";
-        let itemHasRequest = false; // Флаг для конкретного товара
-
-        if (c.base.isRequest) {
-            itemHasRequest = true;
-            basePriceText = `По запросу${c.baseQty > 1 ? ' (x' + c.baseQty + ')' : ''}`;
-        } else if(c.base.isPercent) {
-            let oneItemVal = fixedSum * (c.base.price / 100); let allItemsVal = oneItemVal * c.baseQty;
-            total += allItemsVal; totalInc += (fixedSum * (c.base.income / 100)) * c.baseQty;
-            itemTotalCost = allItemsVal; basePriceText = `${c.base.price}% (${fmt(oneItemVal)} x ${c.baseQty})`;
-        } else {
-            itemTotalCost = c.base.price * c.baseQty; basePriceText = `${fmt(c.base.price)} x ${c.baseQty}`;
-        }
-
-        let addonsHtml = "";
-        c.addons.forEach(a => {
-            let aText = "", aCost = 0;
-            if (a.isRequest) {
-                itemHasRequest = true;
-                aText = `По запросу${a.qty > 1 ? ' (x' + a.qty + ')' : ''}`;
-            } else if(a.isPercent) {
-                let oneVal = fixedSum * (a.price / 100); let allVal = oneVal * a.qty;
-                total += allVal; totalInc += (fixedSum * (a.income / 100)) * a.qty;
-                aCost = allVal; aText = `${a.price}% (${fmt(oneVal)}) x ${a.qty}`;
+            if (cart.length === 0) {
+                list.innerHTML = "<div class='text-center py-8 text-slate-400 font-medium text-sm'>Корзина пуста</div>";
             } else {
-                aCost = a.price * a.qty; aText = `${fmt(a.price)} x ${a.qty}`;
+                const rowsHtml = new Array(cart.length);
+
+                for (let idx = 0; idx < cart.length; idx++) {
+                    const c = cart[idx];
+                    let itemTotalCost = 0;
+                    let basePriceText = "";
+                    let itemHasRequest = false;
+
+                    if (c.base.isRequest) {
+                        itemHasRequest = true;
+                        globalHasRequest = true;
+                        basePriceText = `По запросу${c.baseQty > 1 ? ' (x' + c.baseQty + ')' : ''}`;
+                    } else if (c.base.isPercent) {
+                        const oneItemVal = fixedSum * (c.base.price / 100);
+                        const allItemsVal = oneItemVal * c.baseQty;
+                        total += allItemsVal;
+                        totalInc += (fixedSum * (c.base.income / 100)) * c.baseQty;
+                        itemTotalCost = allItemsVal;
+                        basePriceText = `${c.base.price}% (${fmt(oneItemVal)} x ${c.baseQty})`;
+                    } else {
+                        itemTotalCost = c.base.price * c.baseQty;
+                        basePriceText = `${fmt(c.base.price)} x ${c.baseQty}`;
+                    }
+
+                    const addonLines = [];
+                    for (let j = 0; j < c.addons.length; j++) {
+                        const a = c.addons[j];
+                        let aText = "", aCost = 0;
+                        if (a.isRequest) {
+                            itemHasRequest = true;
+                            globalHasRequest = true;
+                            aText = `По запросу${a.qty > 1 ? ' (x' + a.qty + ')' : ''}`;
+                        } else if (a.isPercent) {
+                            const oneVal = fixedSum * (a.price / 100);
+                            const allVal = oneVal * a.qty;
+                            total += allVal;
+                            totalInc += (fixedSum * (a.income / 100)) * a.qty;
+                            aCost = allVal;
+                            aText = `${a.price}% (${fmt(oneVal)}) x ${a.qty}`;
+                        } else {
+                            aCost = a.price * a.qty;
+                            aText = `${fmt(a.price)} x ${a.qty}`;
+                        }
+                        itemTotalCost += aCost;
+                        addonLines.push(`<div class="text-xs text-slate-500 mb-0.5"><span class="text-slate-400">+</span> ${esc(a.name)}: ${aText}</div>`);
+                    }
+
+                    const rowTotalText = (itemTotalCost === 0 && itemHasRequest)
+                        ? "По запросу"
+                        : (itemHasRequest ? fmt(itemTotalCost) + " + По запросу" : fmt(itemTotalCost));
+
+                    rowsHtml[idx] = `
+                        <div class="bg-white p-4 rounded-[1rem] border border-slate-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.03)] mb-3 relative cursor-pointer hover:border-blue-300 transition-colors group" onclick="openModalFromCart(${idx})">
+                            <button class="absolute top-2 right-2 text-slate-300 hover:text-rose-500 transition-colors p-2 rounded-lg opacity-100 md:opacity-0 group-hover:opacity-100 focus:opacity-100" onclick="removeFromCart(event, ${idx})">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                            <div class="font-bold text-slate-800 text-sm pr-6 mb-1 leading-tight">${esc(c.title)}</div>
+                            <div class="text-xs font-semibold text-slate-500 mb-1">${esc(c.base.name)} — ${basePriceText}</div>
+                            ${addonLines.length ? `<div class="mt-2 mb-2 pl-2 border-l-2 border-slate-100">${addonLines.join('')}</div>` : ''}
+                            <div class="mt-3 flex justify-between items-center pt-3 border-t border-slate-100 border-dashed">
+                                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Сумма</span>
+                                <span class="font-extrabold text-sm text-slate-900">${rowTotalText}</span>
+                            </div>
+                        </div>`;
+                }
+                list.innerHTML = rowsHtml.join('');
             }
-            itemTotalCost += aCost;
-            addonsHtml += `<div class="text-xs text-slate-500 mb-0.5"><span class="text-slate-400">+</span> ${esc(a.name)}: ${aText}</div>`;
-        });
 
-        // ИЗМЕНЕНИЕ: Текст суммы для конкретной карточки в корзине
-        let rowTotalText = "";
-        if (itemTotalCost === 0 && itemHasRequest) {
-            rowTotalText = "По запросу";
-        } else if (itemHasRequest) {
-            rowTotalText = fmt(itemTotalCost) + " + По запросу";
-        } else {
-            rowTotalText = fmt(itemTotalCost);
+            const globalTotalText = (total === 0 && globalHasRequest)
+                ? "По запросу"
+                : (globalHasRequest ? fmt(total) + " + По запросу" : fmt(total));
+
+            document.getElementById('esTotalSum').innerText = globalTotalText;
+            document.getElementById('esTotalIncome').innerText = fmt(totalInc);
+
+            const badge = document.getElementById('cart-count-badge');
+            if (cart.length > 0) {
+                badge.innerText = cart.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            _savePersistedCart();
         }
 
-        let row = document.createElement('div');
-        row.className = 'bg-white p-4 rounded-[1rem] border border-slate-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.03)] mb-3 relative cursor-pointer hover:border-blue-300 transition-colors group';
-        row.onclick = () => openModalFromCart(idx);
-        
-        row.innerHTML = `
-            <button class="absolute top-2 right-2 text-slate-300 hover:text-rose-500 transition-colors p-2 rounded-lg opacity-100 md:opacity-0 group-hover:opacity-100 focus:opacity-100" onclick="removeFromCart(event, ${idx})">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-            <div class="font-bold text-slate-800 text-sm pr-6 mb-1 leading-tight">${esc(c.title)}</div>
-            <div class="text-xs font-semibold text-slate-500 mb-1">${esc(c.base.name)} — ${basePriceText}</div>
-            ${addonsHtml ? `<div class="mt-2 mb-2 pl-2 border-l-2 border-slate-100">${addonsHtml}</div>` : ''}
-            <div class="mt-3 flex justify-between items-center pt-3 border-t border-slate-100 border-dashed">
-                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Сумма</span>
-                <span class="font-extrabold text-sm text-slate-900">${rowTotalText}</span>
-            </div>
-        `;
-        list.appendChild(row);
-    });
-    
-    if(cart.length===0) list.innerHTML = "<div class='text-center py-8 text-slate-400 font-medium text-sm'>Корзина пуста</div>";
-    
-    // ИЗМЕНЕНИЕ: Глобальный расчет "Итого"
-    let globalHasRequest = cart.some(c => c.base.isRequest || c.addons.some(a => a.isRequest));
-    let globalTotalText = "";
-    if (total === 0 && globalHasRequest) {
-        globalTotalText = "По запросу";
-    } else if (globalHasRequest) {
-        globalTotalText = fmt(total) + " + По запросу";
-    } else {
-        globalTotalText = fmt(total);
-    }
-
-    document.getElementById('esTotalSum').innerText = globalTotalText;
-    document.getElementById('esTotalIncome').innerText = fmt(totalInc);
-    
-    const badge = document.getElementById('cart-count-badge');
-    if(cart.length > 0) { badge.innerText = cart.length; badge.classList.remove('hidden'); } 
-    else { badge.classList.add('hidden'); }
-}
-
-        window.removeFromCart = function(e, i) { 
-            e.stopPropagation(); let item = cart[i]; let groupIdx = database.findIndex(g => g.title === item.title);
-            if (groupIdx !== -1) delete catalogMemory[groupIdx];
-            cart.splice(i, 1); renderCart(); 
+        function removeFromCart(e, i) {
+            e.stopPropagation();
+            const item = cart[i];
+            if (item) {
+                const groupIdx = database.findIndex(g => g.title === item.title);
+                if (groupIdx !== -1) delete catalogMemory[groupIdx];
+            }
+            cart.splice(i, 1);
+            renderCart();
         }
 
-        window.clearCart = function(e) { 
-            if(e) e.stopPropagation(); cart = []; catalogMemory = {}; renderCart(); 
-            if(window.innerWidth <= 768) {
+        function clearCart(e) {
+            if (e) e.stopPropagation();
+            cart = [];
+            catalogMemory = {};
+            renderCart();
+            if (window.innerWidth <= 768) {
                 document.getElementById('esCartWidget').classList.remove('is-open');
                 document.getElementById('mobile-cart-arrow').style.transform = 'rotate(0deg)';
             }
         }
 
-        window.toggleMobileCart = function() {
-            if(window.innerWidth <= 768) {
+        function toggleMobileCart() {
+            if (_mobileCartTimer) {
+                clearTimeout(_mobileCartTimer);
+                _mobileCartTimer = null;
+            }
+            if (window.innerWidth <= 768) {
                 const widget = document.getElementById('esCartWidget');
                 const arrow = document.getElementById('mobile-cart-arrow');
                 widget.classList.toggle('is-open');
@@ -647,547 +834,102 @@ function renderCart() {
             }
         }
 
+        // ==========================================
+        // 6. ШАПКА ПРИ СКРОЛЛЕ И СТАРТ ПРИЛОЖЕНИЯ
+        // ==========================================
         document.getElementById('esSearch').addEventListener('input', (e) => renderCatalog(e.target.value));
 
-// ==========================================================
-        // PERFORMANCE & UX PATCH v2.1 (С ФИКСОМ ОТСТУПА ШАПКИ И ПОИСКА)
-        // ==========================================================
-        (() => {
-            const CACHE_KEY_CSV = 'es_catalog_csv_cache_v2';
-            const CACHE_KEY_CART = 'es_catalog_cart_v2';
-            const CACHE_KEY_MEM = 'es_catalog_mem_v2';
-
-            // 1. Синглтон форматирования чисел
-            const _RU_FMT = new Intl.NumberFormat('ru-RU');
-           const fmt = (n) => _RU_FMT.format(Math.round((+n || 0) * 100) / 100) + ' ₽';
-
-            let _catalogCards = [];
-            let _emptyStateEl = null;
-            let _mobileCartTimer = null;
-            let _lastCsvHash = '';
-
-            const _origLogout = window.logout;
-            window.logout = function() {
-                try {
-                    sessionStorage.removeItem(CACHE_KEY_CSV);
-                    sessionStorage.removeItem(CACHE_KEY_CART);
-                    sessionStorage.removeItem(CACHE_KEY_MEM);
-                } catch (e) {}
-                _origLogout();
-            };
-
-            // 2. Сохранение и восстановление корзины между страницами портала
-            function _loadPersistedCart() {
-                try {
-                    const savedCart = sessionStorage.getItem(CACHE_KEY_CART);
-                    const savedMem = sessionStorage.getItem(CACHE_KEY_MEM);
-                    if (savedCart) cart = JSON.parse(savedCart) || [];
-                    if (savedMem) catalogMemory = JSON.parse(savedMem) || {};
-                } catch (e) {
-                    cart = [];
-                    catalogMemory = {};
-                }
-            }
-
-            function _savePersistedCart() {
-                try {
-                    sessionStorage.setItem(CACHE_KEY_CART, JSON.stringify(cart));
-                    sessionStorage.setItem(CACHE_KEY_MEM, JSON.stringify(catalogMemory));
-                } catch (e) {}
-            }
-
-            // 3. Быстрый скелетон за 1 операцию innerHTML
-            renderSkeleton = function() {
-                const grid = document.getElementById('esGrid');
-                if (!grid || database.length > 0) return;
-                const cardHtml = `
-                    <div class="bg-white p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] animate-pulse flex flex-col justify-between min-h-[120px]">
-                        <div class="h-4 bg-slate-200 rounded w-3/4 mb-4"></div>
-                        <div class="h-4 bg-slate-200 rounded w-1/2 mb-6"></div>
-                        <div class="h-5 bg-slate-200 rounded w-1/3 mt-auto"></div>
-                    </div>`;
-                grid.innerHTML = cardHtml.repeat(8);
-            };
-
-            // 4. Парсинг, предрасчёт цен и поискового индекса 1 раз при загрузке
-            processData = function(rows) {
-                if (!rows || !rows.length) return;
-
-                const rawHash = JSON.stringify(rows);
-                if (rawHash === _lastCsvHash && database.length > 0) return;
-                _lastCsvHash = rawHash;
-
-                try {
-                    sessionStorage.setItem(CACHE_KEY_CSV, rawHash);
-                } catch (e) {}
-
-                database = [];
-                let currentGroup = null;
-                let isAddons = false;
-
-                for (let r = 0; r < rows.length; r++) {
-                    const row = rows[r];
-                    if (!row || !row[COL_NAME]) continue;
-                    const name = String(row[COL_NAME]).trim();
-                    if (name === "") continue;
-
-                    const nameLower = name.toLowerCase();
-                    const priceRaw = row[COL_PRICE];
-                    const isHeader = (!priceRaw || String(priceRaw).trim() === "")
-                        && !nameLower.includes("позиция")
-                        && !nameLower.includes("себестоимость");
-
-                    if (nameLower.includes("доп. элементы")) {
-                        isAddons = true;
-                        continue;
-                    }
-
-                    if (isHeader) {
-                        currentGroup = { title: name, items: [], addons: [] };
-                        database.push(currentGroup);
-                        isAddons = false;
-                    } else if (currentGroup && !nameLower.includes("позиция")) {
-                        const p = parsePrice(row[COL_PRICE]);
-                        const inc = parsePrice(row[COL_INCOME]);
-                        const item = { name, price: p.val, isPercent: p.isPercent, isRequest: p.isRequest, income: inc.val };
-
-                        if (isAddons) currentGroup.addons.push(item);
-                        else currentGroup.items.push(item);
-                    }
-                }
-
-                database = database.filter(g => g.items.length > 0 || g.addons.length > 0);
-                
-
-                database.forEach(group => {
-                    let minP = Infinity;
-                    for (let i = 0; i < group.items.length; i++) {
-                        const it = group.items[i];
-                        if (!it.isPercent && !it.isRequest && it.price > 0 && it.price < minP) {
-                            minP = it.price;
-                        }
-                    }
-                    group._priceText = (minP !== Infinity && minP > 0)
-                        ? `от ${fmt(minP)}`
-                        : (group.items.some(i => i.isPercent) ? "Расчет %" : "По запросу");
-
-                    group._searchStr = (
-                        group.title + ' ' +
-                        group.items.map(i => i.name).join(' ') + ' ' +
-                        group.addons.map(a => a.name).join(' ')
-                    ).toLowerCase();
-                });
-
-                _buildCatalogDOMOnce();
-                const searchInput = document.getElementById('esSearch');
-                renderCatalog(searchInput ? searchInput.value : "");
-            };
-
-            // 5. Создание DOM-узлов каталога один раз через DocumentFragment
-            function _buildCatalogDOMOnce() {
-                const grid = document.getElementById('esGrid');
-                if (!grid) return;
-
-                const frag = document.createDocumentFragment();
-                _catalogCards = [];
-
-                database.forEach((group, idx) => {
-                    const card = document.createElement('div');
-                    card.className = 'bg-white p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] hover:border-blue-400 hover:shadow-[0_8px_25px_-5px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between min-h-[120px] relative group';
-                    card.onclick = () => openModalFromCatalog(idx);
-                    card.innerHTML = `
-                        <div class="font-bold text-slate-800 text-sm sm:text-base leading-snug mb-3 group-hover:text-blue-700 transition-colors">${esc(group.title)}</div>
-                        <div class="mt-auto font-extrabold text-blue-600 text-base">${group._priceText}</div>
-                    `;
-                    frag.appendChild(card);
-                    _catalogCards.push({ el: card, searchStr: group._searchStr });
-                });
-
-                _emptyStateEl = document.createElement('div');
-                _emptyStateEl.className = 'col-span-full text-center text-slate-500 py-10 font-medium hidden';
-                _emptyStateEl.textContent = 'Ничего не найдено';
-                frag.appendChild(_emptyStateEl);
-
-                grid.innerHTML = '';
-                grid.appendChild(frag);
-            }
-
-            // 6. Мгновенная фильтрация переключением класса hidden (< 0.5 мс)
-            renderCatalog = function(filter = "") {
-                if (_catalogCards.length === 0 && database.length > 0) {
-                    _buildCatalogDOMOnce();
-                }
-                const lower = filter.trim().toLowerCase();
-                let visibleCount = 0;
-
-                for (let i = 0; i < _catalogCards.length; i++) {
-                    const item = _catalogCards[i];
-                    const match = !lower || item.searchStr.includes(lower);
-                    item.el.classList.toggle('hidden', !match);
-                    if (match) visibleCount++;
-                }
-
-                if (_emptyStateEl) {
-                    _emptyStateEl.classList.toggle('hidden', visibleCount > 0 || database.length === 0);
-                }
-            };
-
-            openModalFromCart = function(cartIndex) {
-                const item = cart[cartIndex];
-                if (!item) return;
-                const groupIdx = database.findIndex(g => g.title === item.title);
-                if (groupIdx === -1) return;
-
-                const group = database[groupIdx];
-                const addonsMap = {};
-                (item.addons || []).forEach(savedAddon => {
-                    const foundIdx = group.addons.findIndex(a => a.name === savedAddon.name);
-                    if (foundIdx !== -1) addonsMap[foundIdx] = savedAddon.qty;
-                });
-                let baseIdx = group.items.findIndex(b => b.name === item.base.name);
-                if (baseIdx === -1) baseIdx = 0;
-
-                currentSelection = {
-                    groupIdx,
-                    baseIdx,
-                    baseQty: item.baseQty,
-                    addons: addonsMap,
-                    mode: 'edit',
-                    cartIdx: cartIndex
-                };
-                renderModalContent();
-            };
-
-            // 7. Батч-рендер модального окна и переключение радиокнопок без сброса скролла
-            renderModalContent = function() {
-                const group = database[currentSelection.groupIdx];
-                if (!group) return;
-
-                document.getElementById('esModalTitle').innerText = (currentSelection.mode === 'edit' ? "Редактирование" : group.title);
-                const btn = document.getElementById('esModalBtn');
-                if (currentSelection.mode === 'edit') {
-                    btn.innerText = "Сохранить";
-                    btn.className = "bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold transition-colors";
-                } else {
-                    btn.innerText = "Добавить";
-                    btn.className = "bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-xl font-bold transition-colors";
-                }
-
-                const bList = document.getElementById('esBasesList');
-                const bases = group.items.length ? group.items : [{ name: "База", price: 0 }];
-
-                bList.innerHTML = bases.map((item, i) => {
-                    const pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
-                    const isActive = (i === currentSelection.baseIdx);
-                    const activeClasses = isActive
-                        ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm"
-                        : "border-slate-200 bg-white hover:border-blue-300";
-                    const radioStyle = isActive
-                        ? "border-[5px] border-blue-600 bg-white"
-                        : "border-2 border-slate-300 bg-white";
-
-                    return `
-                        <div data-base-row="${i}" class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} cursor-pointer transition-all" onclick="selectBase(${i})">
-                            <div class="flex items-center gap-3">
-                                <div data-base-radio="${i}" class="w-5 h-5 rounded-full flex-shrink-0 ${radioStyle} shadow-sm transition-all"></div>
-                                <span data-base-title="${i}" class="font-semibold text-sm ${isActive ? 'text-blue-900' : 'text-slate-700'}">${esc(item.name)}</span>
-                            </div>
-                            <span data-base-price="${i}" class="font-extrabold text-sm whitespace-nowrap ml-3 ${isActive ? 'text-blue-600' : 'text-slate-900'}">${pText}</span>
-                        </div>`;
-                }).join('');
-
-                const aList = document.getElementById('esAddonsList');
-                const aCont = document.getElementById('esAddonsContainer');
-
-                if (group.addons.length === 0) {
-                    aCont.classList.add('hidden');
-                    aList.innerHTML = "";
-                } else {
-                    aCont.classList.remove('hidden');
-                    aList.innerHTML = group.addons.map((item, i) => {
-                        const pText = item.isRequest ? "По запросу" : (item.isPercent ? `${item.price}%` : fmt(item.price));
-                        const qty = currentSelection.addons[i] || 0;
-                        const isActive = qty > 0;
-                        const activeClasses = isActive ? "border-blue-400 bg-blue-50/70 shadow-sm" : "border-slate-200 bg-white hover:border-blue-300";
-
-                        return `
-                            <div class="flex justify-between items-center p-3 rounded-xl border ${activeClasses} transition-colors">
-                                <div class="flex flex-col">
-                                    <span class="font-semibold text-sm text-slate-700 leading-tight">${esc(item.name)}</span>
-                                    <span class="font-bold text-xs text-slate-500 mt-0.5">${pText}</span>
-                                </div>
-                                <div class="flex items-center gap-2 bg-white border border-slate-200 p-1 rounded-full shadow-sm ml-3 shrink-0">
-                                    <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, -1)">-</button>
-                                    <span id="esAddonQty_${i}" class="w-4 text-center font-bold text-sm ${isActive ? 'text-slate-900' : 'text-slate-400'}">${qty}</span>
-                                    <button class="w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-full text-slate-600 font-bold transition-colors text-xs" onclick="changeAddonQty(${i}, 1)">+</button>
-                                </div>
-                            </div>`;
-                    }).join('');
-                }
-
-                document.getElementById('esBaseQtyVal').innerText = currentSelection.baseQty;
-
-                const modal = document.getElementById('esModal');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.classList.add('modal-open');
-                updateCalc();
-            };
-
-            window.selectBase = function(newIdx) {
-                if (!currentSelection || currentSelection.baseIdx === newIdx) return;
-                const prevIdx = currentSelection.baseIdx;
-                currentSelection.baseIdx = newIdx;
-
-                const bList = document.getElementById('esBasesList');
-                const toggleRow = (idx, active) => {
-                    const row = bList.querySelector(`[data-base-row="${idx}"]`);
-                    if (!row) return;
-                    const radio = bList.querySelector(`[data-base-radio="${idx}"]`);
-                    const title = bList.querySelector(`[data-base-title="${idx}"]`);
-                    const price = bList.querySelector(`[data-base-price="${idx}"]`);
-                    row.className = `flex justify-between items-center p-3 rounded-xl border ${active ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm' : 'border-slate-200 bg-white hover:border-blue-300'} cursor-pointer transition-all`;
-                    if (radio) radio.className = `w-5 h-5 rounded-full flex-shrink-0 ${active ? 'border-[5px] border-blue-600 bg-white' : 'border-2 border-slate-300 bg-white'} shadow-sm transition-all`;
-                    if (title) title.className = `font-semibold text-sm ${active ? 'text-blue-900' : 'text-slate-700'}`;
-                    if (price) price.className = `font-extrabold text-sm whitespace-nowrap ml-3 ${active ? 'text-blue-600' : 'text-slate-900'}`;
-                };
-
-                toggleRow(prevIdx, false);
-                toggleRow(newIdx, true);
-                updateCalc();
-            };
-
-            // 8. Батч-рендер корзины за 1 операцию innerHTML
-            renderCart = function() {
-                let fixedSum = 0, fixedInc = 0;
-                for (let i = 0; i < cart.length; i++) {
-                    const c = cart[i];
-                    if (!c.base.isPercent && !c.base.isRequest) {
-                        fixedSum += c.base.price * c.baseQty;
-                        fixedInc += c.base.income * c.baseQty;
-                    }
-                    for (let j = 0; j < c.addons.length; j++) {
-                        const a = c.addons[j];
-                        if (!a.isPercent && !a.isRequest) {
-                            fixedSum += a.price * a.qty;
-                            fixedInc += a.income * a.qty;
-                        }
-                    }
-                }
-
-                let total = fixedSum, totalInc = fixedInc;
-                let globalHasRequest = false;
-                const list = document.getElementById('esCartItems');
-
-                if (cart.length === 0) {
-                    list.innerHTML = "<div class='text-center py-8 text-slate-400 font-medium text-sm'>Корзина пуста</div>";
-                } else {
-                    const rowsHtml = new Array(cart.length);
-
-                    for (let idx = 0; idx < cart.length; idx++) {
-                        const c = cart[idx];
-                        let itemTotalCost = 0;
-                        let basePriceText = "";
-                        let itemHasRequest = false;
-
-                        if (c.base.isRequest) {
-                            itemHasRequest = true;
-                            globalHasRequest = true;
-                            basePriceText = `По запросу${c.baseQty > 1 ? ' (x' + c.baseQty + ')' : ''}`;
-                        } else if (c.base.isPercent) {
-                            const oneItemVal = fixedSum * (c.base.price / 100);
-                            const allItemsVal = oneItemVal * c.baseQty;
-                            total += allItemsVal;
-                            totalInc += (fixedSum * (c.base.income / 100)) * c.baseQty;
-                            itemTotalCost = allItemsVal;
-                            basePriceText = `${c.base.price}% (${fmt(oneItemVal)} x ${c.baseQty})`;
-                        } else {
-                            itemTotalCost = c.base.price * c.baseQty;
-                            basePriceText = `${fmt(c.base.price)} x ${c.baseQty}`;
-                        }
-
-                        const addonLines = [];
-                        for (let j = 0; j < c.addons.length; j++) {
-                            const a = c.addons[j];
-                            let aText = "", aCost = 0;
-                            if (a.isRequest) {
-                                itemHasRequest = true;
-                                globalHasRequest = true;
-                                aText = `По запросу${a.qty > 1 ? ' (x' + a.qty + ')' : ''}`;
-                            } else if (a.isPercent) {
-                                const oneVal = fixedSum * (a.price / 100);
-                                const allVal = oneVal * a.qty;
-                                total += allVal;
-                                totalInc += (fixedSum * (a.income / 100)) * a.qty;
-                                aCost = allVal;
-                                aText = `${a.price}% (${fmt(oneVal)}) x ${a.qty}`;
-                            } else {
-                                aCost = a.price * a.qty;
-                                aText = `${fmt(a.price)} x ${a.qty}`;
-                            }
-                            itemTotalCost += aCost;
-                            addonLines.push(`<div class="text-xs text-slate-500 mb-0.5"><span class="text-slate-400">+</span> ${esc(a.name)}: ${aText}</div>`);
-                        }
-
-                        const rowTotalText = (itemTotalCost === 0 && itemHasRequest)
-                            ? "По запросу"
-                            : (itemHasRequest ? fmt(itemTotalCost) + " + По запросу" : fmt(itemTotalCost));
-
-                        rowsHtml[idx] = `
-                            <div class="bg-white p-4 rounded-[1rem] border border-slate-100 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.03)] mb-3 relative cursor-pointer hover:border-blue-300 transition-colors group" onclick="openModalFromCart(${idx})">
-                                <button class="absolute top-2 right-2 text-slate-300 hover:text-rose-500 transition-colors p-2 rounded-lg opacity-100 md:opacity-0 group-hover:opacity-100 focus:opacity-100" onclick="removeFromCart(event, ${idx})">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                </button>
-                                <div class="font-bold text-slate-800 text-sm pr-6 mb-1 leading-tight">${esc(c.title)}</div>
-                                <div class="text-xs font-semibold text-slate-500 mb-1">${esc(c.base.name)} — ${basePriceText}</div>
-                                ${addonLines.length ? `<div class="mt-2 mb-2 pl-2 border-l-2 border-slate-100">${addonLines.join('')}</div>` : ''}
-                                <div class="mt-3 flex justify-between items-center pt-3 border-t border-slate-100 border-dashed">
-                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Сумма</span>
-                                    <span class="font-extrabold text-sm text-slate-900">${rowTotalText}</span>
-                                </div>
-                            </div>`;
-                    }
-                    list.innerHTML = rowsHtml.join('');
-                }
-
-                const globalTotalText = (total === 0 && globalHasRequest)
-                    ? "По запросу"
-                    : (globalHasRequest ? fmt(total) + " + По запросу" : fmt(total));
-
-                document.getElementById('esTotalSum').innerText = globalTotalText;
-                document.getElementById('esTotalIncome').innerText = fmt(totalInc);
-
-                const badge = document.getElementById('cart-count-badge');
-                if (cart.length > 0) {
-                    badge.innerText = cart.length;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-
-                _savePersistedCart();
-            };
-
-            confirmAddToCart = function() {
-                const group = database[currentSelection.groupIdx];
-                const baseItem = group.items.length ? group.items[currentSelection.baseIdx] : { name: "Товар", price: 0, income: 0 };
-                const selectedAddons = [];
-                for (const [idx, qty] of Object.entries(currentSelection.addons)) {
-                    selectedAddons.push({ ...group.addons[idx], qty: qty });
-                }
-
-                catalogMemory[currentSelection.groupIdx] = {
-                    groupIdx: currentSelection.groupIdx,
-                    baseIdx: currentSelection.baseIdx,
-                    baseQty: currentSelection.baseQty,
-                    addons: { ...currentSelection.addons }
-                };
-
-                const newItem = { title: group.title, base: baseItem, baseQty: currentSelection.baseQty, addons: selectedAddons };
-
-                if (currentSelection.mode === 'edit') cart[currentSelection.cartIdx] = newItem;
-                else cart.push(newItem);
-
-                closeModal();
-                renderCart();
-
-                if (window.innerWidth <= 768 && cart.length === 1) {
-                    const widget = document.getElementById('esCartWidget');
-                    const arrow = document.getElementById('mobile-cart-arrow');
-                    widget.classList.add('is-open');
-                    arrow.style.transform = 'rotate(180deg)';
-                    if (_mobileCartTimer) clearTimeout(_mobileCartTimer);
-                    _mobileCartTimer = setTimeout(() => {
-                        widget.classList.remove('is-open');
-                        arrow.style.transform = 'rotate(0deg)';
-                        _mobileCartTimer = null;
-                    }, 2500);
-                }
-            };
-
-            window.toggleMobileCart = function() {
-                if (_mobileCartTimer) {
-                    clearTimeout(_mobileCartTimer);
-                    _mobileCartTimer = null;
-                }
-                if (window.innerWidth <= 768) {
-                    const widget = document.getElementById('esCartWidget');
-                    const arrow = document.getElementById('mobile-cart-arrow');
-                    widget.classList.toggle('is-open');
-                    arrow.style.transform = widget.classList.contains('is-open') ? 'rotate(180deg)' : 'rotate(0deg)';
-                }
-            };
-
-            // 9. Единый оптимизированный обработчик шапки и скролла (с ResizeObserver)
+        (function initScrollNav() {
             const portalNav = document.getElementById('portal-nav');
-            if (portalNav) {
-                const initScrollLayout = () => {
-                    const navH = portalNav.offsetHeight || 60;
-                    document.body.style.setProperty('--nav-h', navH + 'px');
-                    document.querySelectorAll('.scroll-area').forEach(area => {
-                        let spacer = area.querySelector('.safe-spacer');
-                        if (!spacer) {
-                            spacer = document.createElement('div');
-                            spacer.className = 'safe-spacer shrink-0 w-full';
-                            spacer.style.flexShrink = '0';
-                            spacer.style.width = '100%';
-                            area.insertBefore(spacer, area.firstChild);
-                        }
-                        spacer.style.height = navH + 'px';
-                    });
-                };
+            if (!portalNav) return;
 
-                initScrollLayout();
-                setTimeout(initScrollLayout, 50);
-                setTimeout(initScrollLayout, 250);
-                window.addEventListener('load', initScrollLayout);
-                window.addEventListener('resize', initScrollLayout, { passive: true });
-
-                if (typeof ResizeObserver !== 'undefined') {
-                    new ResizeObserver(initScrollLayout).observe(portalNav);
-                }
-
-                document.querySelectorAll('.scroll-area').forEach(scrollArea => {
-                    let ticking = false;
-                    let isNavHidden = false;
-                    let lastScrollY = 0;
-
-                    scrollArea.addEventListener('scroll', function() {
-                        const currentScroll = this.scrollTop;
-                        if (!ticking) {
-                            window.requestAnimationFrame(() => {
-                                const delta = currentScroll - lastScrollY;
-                                if (currentScroll > 50 && delta > 6 && !isNavHidden) {
-                                    isNavHidden = true;
-                                    portalNav.style.transform = 'translateY(-100%)';
-                                    document.body.classList.add('nav-hidden');
-                                } else if ((delta < -6 || currentScroll <= 20) && isNavHidden) {
-                                    isNavHidden = false;
-                                    portalNav.style.transform = 'translateY(0)';
-                                    document.body.classList.remove('nav-hidden');
-                                }
-                                lastScrollY = Math.max(0, currentScroll);
-                                ticking = false;
-                            });
-                            ticking = true;
-                        }
-                    }, { passive: true });
+            const initScrollLayout = () => {
+                const navH = portalNav.offsetHeight || 60;
+                document.body.style.setProperty('--nav-h', navH + 'px');
+                document.querySelectorAll('.scroll-area').forEach(area => {
+                    let spacer = area.querySelector('.safe-spacer');
+                    if (!spacer) {
+                        spacer = document.createElement('div');
+                        spacer.className = 'safe-spacer shrink-0 w-full';
+                        area.insertBefore(spacer, area.firstChild);
+                    }
+                    spacer.style.height = navH + 'px';
                 });
+            };
+
+            initScrollLayout();
+            setTimeout(initScrollLayout, 50);
+            window.addEventListener('load', initScrollLayout);
+            window.addEventListener('resize', initScrollLayout, { passive: true });
+
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(initScrollLayout).observe(portalNav);
             }
 
-            // 10. Мгновенная отрисовка из кэша сессии (0 мс)
-            _loadPersistedCart();
-            try {
-                const cachedCsv = sessionStorage.getItem(CACHE_KEY_CSV);
-                if (cachedCsv) {
-                    const parsedRows = JSON.parse(cachedCsv);
-                    if (Array.isArray(parsedRows) && parsedRows.length > 0) {
-                        processData(parsedRows);
+            document.querySelectorAll('.scroll-area').forEach(scrollArea => {
+                let ticking = false;
+                let isNavHidden = false;
+                let lastScrollY = 0;
+
+                scrollArea.addEventListener('scroll', function() {
+                    const currentScroll = this.scrollTop;
+                    const maxScroll = this.scrollHeight - this.clientHeight;
+                    if (currentScroll < 0 || (maxScroll > 0 && currentScroll >= maxScroll - 5)) return;
+
+                    if (!ticking) {
+                        window.requestAnimationFrame(() => {
+                            const delta = currentScroll - lastScrollY;
+                            if (currentScroll > 50 && delta > 6 && !isNavHidden) {
+                                isNavHidden = true;
+                                portalNav.style.transform = 'translateY(-100%)';
+                                document.body.classList.add('nav-hidden');
+                            } else if ((delta < -6 || currentScroll <= 20) && isNavHidden) {
+                                isNavHidden = false;
+                                portalNav.style.transform = 'translateY(0)';
+                                document.body.classList.remove('nav-hidden');
+                            }
+                            lastScrollY = Math.max(0, currentScroll);
+                            ticking = false;
+                        });
+                        ticking = true;
+                    }
+                }, { passive: true });
+            });
+        })();
+
+        function initApp() {
+            if (typeof Papa === 'undefined') {
+                setTimeout(initApp, 500);
+                return;
+            }
+            if (database.length === 0) renderSkeleton();
+            Papa.parse(SHEET_URL, {
+                download: true,
+                header: false,
+                complete: (results) => processData(results.data),
+                error: () => {
+                    if (database.length === 0) {
+                        document.getElementById('esGrid').innerHTML = "<div class='col-span-full text-center text-rose-500 py-10 font-medium'>Ошибка загрузки данных</div>";
                     }
                 }
-            } catch (e) {}
-            if (cart.length > 0) renderCart();
-        })();
+            });
+        }
+
+        // Мгновенный старт из кэша + фоновая загрузка свежего прайса и проверка пароля
+        _loadPersistedCart();
+        try {
+            const cachedCsv = sessionStorage.getItem(CACHE_KEY_CSV);
+            if (cachedCsv) {
+                const parsedRows = JSON.parse(cachedCsv);
+                if (Array.isArray(parsedRows) && parsedRows.length > 0) {
+                    processData(parsedRows);
+                }
+            }
+        } catch (e) {}
+        if (cart.length > 0) renderCart();
+
+        initApp();
+        verifyAuthSilently();
     </script>
 </body>
 </html>
