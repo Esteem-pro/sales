@@ -174,50 +174,106 @@
             </div>
         </div>
 
-        <!-- 5. ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ (вся ширина, 3 колонки) -->
+<!-- 5. ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ (3 горизонтальные строки) -->
         <div class="bento-card md:col-span-2 lg:col-span-4">
-            <span class="metric-title mb-4 block">Выполнение плана и прогноз</span>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="metric-title mb-0">Выполнение плана и прогноз</span>
+                <span class="text-[11px] font-medium text-slate-400">↑↓ к прошлому мес.</span>
+            </div>
 
-                <div class="sm:pr-6">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Суммарный</span>
-                        <span id="planSumDiff" class="text-xs"></span>
+            <!-- Подписи колонок на ПК -->
+            <div class="hidden md:grid md:grid-cols-12 gap-4 px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div class="md:col-span-4">Направление · Факт / План</div>
+                <div class="md:col-span-4">Выполнение</div>
+                <div class="md:col-span-4 text-right">Прогноз на конец месяца</div>
+            </div>
+
+            <div class="space-y-2.5">
+
+                <!-- СУММАРНЫЙ (выделенная главная строка) -->
+                <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                    <div class="md:col-span-4 min-w-0">
+                        <div class="flex items-center justify-between md:justify-start gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-800 shrink-0"></span>
+                                <span class="font-extrabold text-slate-900 text-sm sm:text-base truncate">Суммарный</span>
+                            </div>
+                            <span id="planSumDiff" class="shrink-0"></span>
+                        </div>
+                        <div id="planSumAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
                     </div>
-                    <div id="planSumPercent" class="text-3xl sm:text-4xl font-extrabold text-slate-900">0%</div>
-                    <div id="planSumAmounts" class="text-sm text-slate-500 mt-0.5">0 ₽ из 0 ₽</div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden"><div id="planSumBar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 0%"></div></div>
-                    <div class="flex justify-between items-center mt-3 text-sm">
-                        <span class="text-slate-500">Прогноз:</span>
-                        <span><span id="planSumForecast" class="font-bold text-slate-800">0 ₽</span> <span id="planSumForecastPct" class="text-xs text-slate-400 font-semibold">(0%)</span></span>
+
+                    <div class="md:col-span-4 flex items-center gap-3">
+                        <div class="flex-1 bg-slate-200/80 rounded-full h-2.5 overflow-hidden">
+                            <div id="planSumBar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="planSumPercent" class="text-xl font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                    </div>
+
+                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-200/60 md:border-none">
+                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                        <div class="flex items-center gap-2">
+                            <span id="planSumForecast" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">0 ₽</span>
+                            <span id="planSumForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="sm:px-6">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold uppercase tracking-wider text-blue-500">Новые</span>
-                        <span id="planNewDiff" class="text-xs"></span>
+                <!-- НОВЫЕ -->
+                <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                    <div class="md:col-span-4 min-w-0">
+                        <div class="flex items-center justify-between md:justify-start gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+                                <span class="font-bold text-slate-800 text-sm truncate">Новые</span>
+                            </div>
+                            <span id="planNewDiff" class="shrink-0"></span>
+                        </div>
+                        <div id="planNewAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
                     </div>
-                    <div id="planNewPercent" class="text-3xl sm:text-4xl font-extrabold text-slate-900">0%</div>
-                    <div id="planNewAmounts" class="text-sm text-slate-500 mt-0.5">0 ₽ из 0 ₽</div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden"><div id="planNewBar" class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: 0%"></div></div>
-                    <div class="flex justify-between items-center mt-3 text-sm">
-                        <span class="text-slate-500">Прогноз:</span>
-                        <span><span id="planNewForecast" class="font-bold text-slate-800">0 ₽</span> <span id="planNewForecastPct" class="text-xs text-slate-400 font-semibold">(0%)</span></span>
+
+                    <div class="md:col-span-4 flex items-center gap-3">
+                        <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div id="planNewBar" class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="planNewPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                    </div>
+
+                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
+                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                        <div class="flex items-center gap-2">
+                            <span id="planNewForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
+                            <span id="planNewForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="sm:pl-6">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-500">Повторные</span>
-                        <span id="planRepDiff" class="text-xs"></span>
+                <!-- ПОВТОРНЫЕ -->
+                <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                    <div class="md:col-span-4 min-w-0">
+                        <div class="flex items-center justify-between md:justify-start gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
+                                <span class="font-bold text-slate-800 text-sm truncate">Повторные</span>
+                            </div>
+                            <span id="planRepDiff" class="shrink-0"></span>
+                        </div>
+                        <div id="planRepAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
                     </div>
-                    <div id="planRepPercent" class="text-3xl sm:text-4xl font-extrabold text-slate-900">0%</div>
-                    <div id="planRepAmounts" class="text-sm text-slate-500 mt-0.5">0 ₽ из 0 ₽</div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden"><div id="planRepBar" class="h-full rounded-full bg-indigo-400 transition-all duration-500" style="width: 0%"></div></div>
-                    <div class="flex justify-between items-center mt-3 text-sm">
-                        <span class="text-slate-500">Прогноз:</span>
-                        <span><span id="planRepForecast" class="font-bold text-slate-800">0 ₽</span> <span id="planRepForecastPct" class="text-xs text-slate-400 font-semibold">(0%)</span></span>
+
+                    <div class="md:col-span-4 flex items-center gap-3">
+                        <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div id="planRepBar" class="h-full rounded-full bg-indigo-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="planRepPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                    </div>
+
+                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
+                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                        <div class="flex items-center gap-2">
+                            <span id="planRepForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
+                            <span id="planRepForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                        </div>
                     </div>
                 </div>
 
@@ -700,9 +756,9 @@ function renderPlans(p, prev) {
     const daysPassed = Math.max(1, date.getDate());
 
     const types = [
-        { key: 'Sum', plan: p.plan || 0, fact: (p.revNew || 0) + (p.revRep || 0), prevPct: prev.planPercent || 0, barClass: 'bg-slate-800' },
-        { key: 'New', plan: p.planNew || 0, fact: p.revNew || 0, prevPct: prev.planPercentNew || 0, barClass: 'bg-blue-500' },
-        { key: 'Rep', plan: p.planRep || 0, fact: p.revRep || 0, prevPct: prev.planPercentRep || 0, barClass: 'bg-indigo-400' }
+        { key: 'Sum', isMain: true,  plan: p.plan || 0,    fact: (p.revNew || 0) + (p.revRep || 0), prevPct: prev.planPercent || 0,    barClass: 'bg-slate-800' },
+        { key: 'New', isMain: false, plan: p.planNew || 0, fact: p.revNew || 0,                     prevPct: prev.planPercentNew || 0, barClass: 'bg-blue-500' },
+        { key: 'Rep', isMain: false, plan: p.planRep || 0, fact: p.revRep || 0,                     prevPct: prev.planPercentRep || 0, barClass: 'bg-indigo-400' }
     ];
 
     types.forEach(t => {
@@ -712,9 +768,10 @@ function renderPlans(p, prev) {
 
         const pctEl = document.getElementById('plan' + t.key + 'Percent');
         pctEl.innerText = pct.toFixed(0) + '%';
-        pctEl.className = 'text-3xl sm:text-4xl font-extrabold ' + (pct >= 100 ? 'text-emerald-500' : 'text-slate-900');
+        pctEl.className = (t.isMain ? 'text-xl' : 'text-lg') + ' font-extrabold min-w-[3.75rem] text-right tabular-nums shrink-0 ' + (pct >= 100 ? 'text-slate-900' : 'text-slate-800');
 
-        document.getElementById('plan' + t.key + 'Amounts').innerText = formatMoney(t.fact) + ' из ' + formatMoney(t.plan);
+        document.getElementById('plan' + t.key + 'Amounts').innerHTML =
+            `<span class="font-semibold text-slate-700">${formatMoney(t.fact)}</span> из ${formatMoney(t.plan)}`;
 
         const bar = document.getElementById('plan' + t.key + 'Bar');
         bar.className = 'h-full rounded-full transition-all duration-500 ' + t.barClass;
@@ -722,10 +779,30 @@ function renderPlans(p, prev) {
 
         const fEl = document.getElementById('plan' + t.key + 'Forecast');
         fEl.innerText = formatMoney(fc);
-        fEl.className = 'font-bold ' + (fcPct >= 100 ? 'text-emerald-600' : 'text-rose-500');
-        document.getElementById('plan' + t.key + 'ForecastPct').innerText = '(' + fcPct.toFixed(0) + '%)';
+        fEl.className = (t.isMain ? 'text-sm sm:text-base text-slate-900' : 'text-sm text-slate-800') + ' font-bold tabular-nums';
 
-        document.getElementById('plan' + t.key + 'Diff').innerHTML = getShortDiffHtml(pct, t.prevPct);
+        const fPctEl = document.getElementById('plan' + t.key + 'ForecastPct');
+        fPctEl.innerText = fcPct.toFixed(0) + '%';
+        if (t.plan <= 0) {
+            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums';
+        } else if (fcPct >= 100) {
+            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums';
+        } else {
+            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 tabular-nums';
+        }
+
+        const diffEl = document.getElementById('plan' + t.key + 'Diff');
+        if (t.prevPct && t.prevPct > 0) {
+            const diffPercent = ((pct - t.prevPct) / t.prevPct) * 100;
+            const isUp = diffPercent >= 0;
+            const valStr = Math.abs(diffPercent) >= 100 ? Math.round(Math.abs(diffPercent)) : Math.abs(diffPercent).toFixed(1);
+            const pillCls = isUp
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                : 'bg-rose-50 text-rose-600 border-rose-200/60';
+            diffEl.innerHTML = `<span title="К прошлому месяцу (${t.prevPct.toFixed(0)}%)" class="inline-flex items-center text-[11px] font-semibold px-1.5 py-0.5 rounded-md border ${pillCls} tabular-nums">${isUp ? '↑' : '↓'} ${valStr}%</span>`;
+        } else {
+            diffEl.innerHTML = '';
+        }
     });
 }
         function renderDashboard(data) {
