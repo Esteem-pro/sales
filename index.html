@@ -54,8 +54,10 @@
             width: 100%;
             padding-bottom: calc(env(safe-area-inset-bottom) + 120px); 
         }
-        .scroll-area::-webkit-scrollbar { width: 6px; }
+  .scroll-area::-webkit-scrollbar { width: 6px; }
         .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .loader { border: 3px solid #f3f4f6; border-top: 3px solid #0ea5e9; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
@@ -82,10 +84,10 @@
         
         <!-- ОБЩЕПОРТАЛЬНАЯ НАВИГАЦИЯ -->
         <nav id="portal-nav" class="fixed top-0 left-0 w-full bg-slate-900 text-white px-3 sm:px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] flex justify-between items-center gap-2 z-[60] transition-transform duration-300">
-            <div class="flex gap-1 sm:gap-2 font-semibold text-[13px] sm:text-sm">
-                <a href="index.html" class="px-3 py-2 rounded-lg transition-colors bg-white/20 text-white">Аналитика</a>
-                <a href="catalog.html" class="px-3 py-2 rounded-lg transition-colors hover:bg-white/10 text-slate-300">Прайс</a>
-                <a href="calculator.html" class="px-3 py-2 rounded-lg transition-colors hover:bg-white/10 text-slate-300">Доставка</a>
+            <div class="flex gap-1 sm:gap-2 font-semibold text-[13px] sm:text-sm overflow-x-auto no-scrollbar min-w-0">
+                <a href="index.html" class="px-3 py-2 rounded-lg transition-colors bg-white/20 text-white whitespace-nowrap">Аналитика</a>
+                <a href="catalog.html" class="px-3 py-2 rounded-lg transition-colors hover:bg-white/10 text-slate-300 whitespace-nowrap">Прайс</a>
+                <a href="calculator.html" class="px-3 py-2 rounded-lg transition-colors hover:bg-white/10 text-slate-300 whitespace-nowrap">Доставка</a>
                 <a href="materials.html" class="px-3 py-2 rounded-lg transition-colors hover:bg-white/10 text-slate-300 whitespace-nowrap">Рабочие материалы</a>
             </div>
             <button onclick="logout()" class="p-2 bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg transition shrink-0" aria-label="Выйти">
