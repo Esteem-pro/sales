@@ -415,15 +415,29 @@
             </div>
         </div>
 
-        <div id="income-screen" class="hidden scroll-area w-full">
+       <div id="income-screen" class="hidden scroll-area w-full">
             <div class="max-w-7xl mx-auto p-4 sm:p-6 grid grid-cols-1 gap-5 overflow-x-hidden">
                 
-                <div class="bento-card">
-                    <div class="flex justify-between items-center mb-4">
-                        <span class="metric-title mb-0">История доходов (по месяцам)</span>
+                <div class="bento-card min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <span class="metric-title mb-0 block">История доходов (по месяцам)</span>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="income-period-info" class="text-xs font-medium text-slate-400"></span>
+                                <span class="sm:hidden text-[11px] font-medium text-slate-400">• листается ← →</span>
+                            </div>
+                        </div>
+                        <div class="bg-slate-200/60 p-1 rounded-xl flex text-xs font-semibold w-full sm:w-auto">
+                            <button id="income-period-3" onclick="setIncomePeriod(3)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">3 мес</button>
+                            <button id="income-period-6" onclick="setIncomePeriod(6)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">6 мес</button>
+                            <button id="income-period-12" onclick="setIncomePeriod(12)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">12 мес</button>
+                            <button id="income-period-all" onclick="setIncomePeriod('all')" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">Всё</button>
+                        </div>
                     </div>
-                    <div class="relative w-full h-60">
-                        <canvas id="incomeChart"></canvas>
+                    <div class="chart-scroll overflow-x-auto w-full pb-1">
+                        <div id="wrap-incomeChart" class="relative h-64 min-w-full">
+                            <canvas id="incomeChart"></canvas>
+                        </div>
                     </div>
                 </div>
 
@@ -1372,13 +1386,162 @@ let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart, gLea
             globalChartsInitialized = true;
         }
 
-        let currentIncomeOrders = [];
-        let incomeChartInstance = null; 
+let currentIncomeOrders = [];
+        let currentIncomeHistory = null;
+        let incomeChartInstance = null;
+        let incomePeriod = window.innerWidth < 640 ? 3 : 6;
+
+        function getSlicedIncomeHistory() {
+            const h = currentIncomeHistory || {};
+            const allLabels = Array.isArray(h.labels) ? h.labels : [];
+            const totalCount = allLabels.length;
+            const take = (incomePeriod === 'all' || totalCount <= incomePeriod) ? totalCount : incomePeriod;
+            const sliceArr = (arr) => Array.isArray(arr) ? arr.slice(-take) : [];
+
+            return {
+                totalCount,
+                shownCount: take,
+                labels: sliceArr(allLabels),
+                paid: sliceArr(h.paid).map(v => Math.round(v || 0)),
+                unpaid: sliceArr(h.unpaid).map(v => Math.round(v || 0)),
+                projected: sliceArr(h.projected).map(v => Math.round(v || 0))
+            };
+        }
+
+        function updateIncomePeriodUI(shownCount, totalCount) {
+            const activeCls = 'px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm';
+            const inactiveCls = 'px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900';
+            [3, 6, 12, 'all'].forEach(p => {
+                const btn = document.getElementById('income-period-' + p);
+                if (btn) btn.className = (incomePeriod === p) ? activeCls : inactiveCls;
+            });
+            const infoEl = document.getElementById('income-period-info');
+            if (infoEl) {
+                infoEl.innerText = totalCount > 0
+                    ? `Показано ${shownCount} из ${totalCount} мес.`
+                    : 'Нет данных за период';
+            }
+        }
+
+        function setIncomePeriod(period) {
+            if (incomePeriod === period) return;
+            incomePeriod = period;
+            renderIncomeChart(true);
+        }
+
+        function renderIncomeChart(immediate = false) {
+            const dInit = getSlicedIncomeHistory();
+            updateIncomePeriodUI(dInit.shownCount, dInit.totalCount);
+
+            scheduleGlobalChart('incomeChart', () => {
+                const d = getSlicedIncomeHistory();
+                const canvas = document.getElementById('incomeChart');
+                if (!canvas) return;
+                if (incomeChartInstance) {
+                    incomeChartInstance.destroy();
+                    incomeChartInstance = null;
+                }
+                if (d.labels.length === 0) return;
+
+                prepareChartScroll('incomeChart', d.labels.length, 84);
+
+                const lastIdx = d.labels.length - 1;
+                const ctx = canvas.getContext('2d');
+
+                incomeChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            {
+                                label: 'Выплачено',
+                                data: d.paid,
+                                backgroundColor: '#10b981',
+                                stack: 'Stack 0',
+                                borderRadius: 4,
+                                maxBarThickness: 44,
+                                datalabels: { display: false }
+                            },
+                            {
+                                label: 'Ожидается',
+                                data: d.unpaid,
+                                backgroundColor: '#f43f5e',
+                                stack: 'Stack 0',
+                                borderRadius: 4,
+                                maxBarThickness: 44,
+                                datalabels: { display: false }
+                            },
+                            {
+                                label: 'Прогноз (в разработке)',
+                                data: d.projected.map((v, idx) => idx === lastIdx ? 0 : v),
+                                backgroundColor: '#a855f7',
+                                stack: 'Stack 0',
+                                borderRadius: 4,
+                                maxBarThickness: 44,
+                                datalabels: {
+                                    display: true,
+                                    align: 'top',
+                                    anchor: 'end',
+                                    color: '#475569',
+                                    font: { weight: 'bold', size: 11 },
+                                    formatter: (val, context) => {
+                                        if (context.dataIndex === lastIdx) return '⚙ В разработке';
+                                        const ds = context.chart.data.datasets;
+                                        const total = (ds[0].data[context.dataIndex] || 0)
+                                            + (ds[1].data[context.dataIndex] || 0)
+                                            + (ds[2].data[context.dataIndex] || 0);
+                                        return total > 0 ? formatCompact(total) : '';
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 18, right: 24 } },
+                        plugins: {
+                            legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        if (context.datasetIndex === 2 && context.dataIndex === lastIdx) {
+                                            return 'Прогноз: В разработке';
+                                        }
+                                        let label = context.dataset.label || '';
+                                        if (label) label += ': ';
+                                        if (context.parsed.y !== null) label += formatMoney(context.parsed.y);
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                stacked: true,
+                                grid: { display: false },
+                                ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } }
+                            },
+                            y: {
+                                stacked: true,
+                                border: { display: false },
+                                grid: { borderDash: [4, 4] },
+                                grace: '22%',
+                                ticks: { callback: (v) => formatCompact(v) }
+                            }
+                        }
+                    }
+                });
+            }, immediate);
+        }
 
         function renderIncomeTab(income) {
             if (!income) return;
 
             currentIncomeOrders = income.orders || [];
+            currentIncomeHistory = income.history || null;
             
             const filterEl = document.getElementById('month-filter');
             filterEl.innerHTML = '<option value="all">За все время</option>';
@@ -1400,69 +1563,7 @@ let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart, gLea
             });
 
             renderOrdersTable('all', 'all');
-
-            lazyLoadChart('incomeChart', () => {
-                const ctx = document.getElementById('incomeChart').getContext('2d');
-                if (incomeChartInstance) incomeChartInstance.destroy();
-                
-                if (income.history && income.history.labels && income.history.labels.length > 0) {
-                    const roundedPaid = (income.history.paid || []).map(v => Math.round(v || 0));
-                    const roundedUnpaid = (income.history.unpaid || []).map(v => Math.round(v || 0));
-                    const roundedProjected = (income.history.projected || []).map(v => Math.round(v || 0));
-
-                  incomeChartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-        labels: income.history.labels,
-        datasets: [
-            {
-                label: 'Выплачено', data: roundedPaid, backgroundColor: '#10b981', stack: 'Stack 0', borderRadius: 4, datalabels: { display: false } 
-            },
-            {
-                label: 'Ожидается', data: roundedUnpaid, backgroundColor: '#f43f5e', stack: 'Stack 0', borderRadius: 4, datalabels: { display: false } 
-            },
-            {
-                label: 'Прогноз (в разработке)', 
-                data: roundedProjected.map((v, idx) => {
-                    // Для последнего (текущего) месяца прогноз обнуляем
-                    const isLastMonth = idx === roundedProjected.length - 1;
-                    return isLastMonth ? 0 : v;
-                }), 
-                backgroundColor: '#a855f7', stack: 'Stack 0', borderRadius: 4,
-                datalabels: { 
-                    display: true, align: 'top', anchor: 'end', color: '#475569', font: { weight: 'bold', size: 11 }, 
-                    formatter: (val, context) => {
-                        const isLastMonth = context.dataIndex === roundedProjected.length - 1;
-                        if (isLastMonth) return '⚙ В разработке';
-                        const ds = context.chart.data.datasets;
-                        const total = (ds[0].data[context.dataIndex] || 0) + (ds[1].data[context.dataIndex] || 0) + (ds[2].data[context.dataIndex] || 0);
-                        return total > 0 ? formatMoney(total) : '';
-                    }
-                }
-            }
-        ]
-    },
-    options: { 
-        responsive: true, maintainAspectRatio: false, 
-        plugins: { 
-            legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
-            tooltip: {
-                mode: 'index', intersect: false,
-                callbacks: {
-                    label: function(context) {
-                        let label = context.dataset.label || '';
-                        if (label) label += ': ';
-                        if (context.parsed.y !== null) { label += formatMoney(context.parsed.y); }
-                        return label;
-                    }
-                }
-            }
-        }, 
-        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, border: {display: false}, grid: { borderDash: [4, 4] }, grace: '20%' } } 
-    }
-});
-                }
-            });
+            renderIncomeChart(false);
         }
 
         function renderOrdersTable(monthFilterValue, statusFilterValue) {
