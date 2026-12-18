@@ -59,7 +59,11 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .loader { border: 3px solid #f3f4f6; border-top: 3px solid #0ea5e9; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .chart-scroll { -webkit-overflow-scrolling: touch; }
+        .chart-scroll::-webkit-scrollbar { height: 5px; }
+        .chart-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .chart-scroll::-webkit-scrollbar-track { background: transparent; }
     </style>
 </head>
 <body>
@@ -290,59 +294,95 @@
     </div>
 </main>
 
-        <div id="global-stats-screen" class="hidden scroll-area w-full">
+<div id="global-stats-screen" class="hidden scroll-area w-full">
             <div class="max-w-7xl mx-auto p-4 sm:p-6 overflow-x-hidden">
+
+                <!-- ПАНЕЛЬ ВЫБОРА ПЕРИОДА -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div class="flex items-center justify-between sm:justify-start gap-2">
+                        <span id="global-period-info" class="text-xs font-semibold text-slate-500">Загрузка периода...</span>
+                        <span class="sm:hidden text-[11px] font-medium text-slate-400">Графики листаются ← →</span>
+                    </div>
+                    <div class="bg-slate-200/60 p-1 rounded-xl flex text-xs sm:text-sm font-semibold w-full sm:w-auto">
+                        <button id="period-btn-3" onclick="setGlobalPeriod(3)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">3 мес</button>
+                        <button id="period-btn-6" onclick="setGlobalPeriod(6)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">6 мес</button>
+                        <button id="period-btn-12" onclick="setGlobalPeriod(12)" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">12 мес</button>
+                        <button id="period-btn-all" onclick="setGlobalPeriod('all')" class="px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900">Всё</button>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     
-                    <div class="bento-card lg:col-span-2">
+                    <div class="bento-card lg:col-span-2 min-w-0">
                         <div class="flex justify-between items-center mb-4">
                             <span class="metric-title mb-0">Динамика выручки (по месяцам)</span>
                         </div>
-                        <div class="relative w-full h-72">
-                            <canvas id="globalRevenueChart"></canvas>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1">
+                            <div id="wrap-globalRevenueChart" class="relative h-72 min-w-full">
+                                <canvas id="globalRevenueChart"></canvas>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="bento-card lg:col-span-1 flex flex-col">
-                        <span class="metric-title text-center">Общая структура выручки</span>
+                    <div class="bento-card lg:col-span-1 flex flex-col min-w-0">
+                        <span class="metric-title text-center">Структура выручки за период</span>
                         <div class="relative w-full flex-1 min-h-[200px] mt-4">
                             <canvas id="globalPieChart"></canvas>
                         </div>
                     </div>
 
-                    <div class="bento-card lg:col-span-2">
+                    <div class="bento-card lg:col-span-2 min-w-0">
                         <div class="flex justify-between items-center mb-4">
                             <span class="metric-title mb-0">Количество продаж (Новые + Повторные)</span>
                         </div>
-                        <div class="relative w-full h-60">
-                            <canvas id="globalSalesChart"></canvas>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1">
+                            <div id="wrap-globalSalesChart" class="relative h-60 min-w-full">
+                                <canvas id="globalSalesChart"></canvas>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="bento-card lg:col-span-1">
-                        <span class="metric-title">Выполнение плана (%)</span>
-                        <div class="relative w-full h-60 mt-2">
-                            <canvas id="globalPlanChart"></canvas>
+                    <div class="bento-card lg:col-span-1 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="metric-title mb-0">Выполнение плана (%)</span>
+                            <div class="bg-slate-100 p-0.5 rounded-lg flex text-[11px] font-bold shrink-0">
+                                <button id="plan-mode-sum" onclick="setPlanChartMode('sum')" class="px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">Сумм.</button>
+                                <button id="plan-mode-new" onclick="setPlanChartMode('new')" class="px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 transition">Нов.</button>
+                                <button id="plan-mode-rep" onclick="setPlanChartMode('rep')" class="px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 transition">Повт.</button>
+                                <button id="plan-mode-all" onclick="setPlanChartMode('all')" class="px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 transition">Все</button>
+                            </div>
+                        </div>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1 mt-1">
+                            <div id="wrap-globalPlanChart" class="relative h-60 min-w-full">
+                                <canvas id="globalPlanChart"></canvas>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="bento-card lg:col-span-1 border-t-4 border-t-emerald-400">
+                    <div class="bento-card lg:col-span-1 border-t-4 border-t-emerald-400 min-w-0">
                         <span class="metric-title">Средняя конверсия</span>
-                        <div class="relative w-full h-32 mt-2">
-                            <canvas id="globalConvChart"></canvas>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1 mt-2">
+                            <div id="wrap-globalConvChart" class="relative h-44 min-w-full">
+                                <canvas id="globalConvChart"></canvas>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="bento-card lg:col-span-2 border-t-4 border-t-blue-500">
+                    <div class="bento-card lg:col-span-2 border-t-4 border-t-blue-500 min-w-0">
                         <span class="metric-title">Динамика среднего чека</span>
-                        <div class="relative w-full h-32 mt-2">
-                            <canvas id="globalCheckChart"></canvas>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1 mt-2">
+                            <div id="wrap-globalCheckChart" class="relative h-44 min-w-full">
+                                <canvas id="globalCheckChart"></canvas>
+                            </div>
                         </div>
                     </div>
-                    <div class="bento-card lg:col-span-3 border-t-4 border-t-purple-400">
+
+                    <div class="bento-card lg:col-span-3 border-t-4 border-t-purple-400 min-w-0">
                         <span class="metric-title">Динамика обработанных лидов</span>
-                        <div class="relative w-full h-40 mt-2">
-                            <canvas id="globalLeadsChart"></canvas>
+                        <div class="chart-scroll overflow-x-auto w-full pb-1 mt-2">
+                            <div id="wrap-globalLeadsChart" class="relative h-48 min-w-full">
+                                <canvas id="globalLeadsChart"></canvas>
+                            </div>
                         </div>
                     </div>
                     <div class="bento-card lg:col-span-3 border-t-4 border-t-rose-500">
@@ -854,103 +894,480 @@ if (heroTotal > 0) {
             }
         }
 
-        let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart;
+let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart, gLeadsChart;
+        let globalPeriod = window.innerWidth < 640 ? 3 : 6;
+        let planChartMode = 'sum';
+        const _globalChartObservers = {};
 
-        function initGlobalCharts() {
+        function formatCompact(v) {
+            const n = Number(v) || 0;
+            if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+            if (n >= 10000) return Math.round(n / 1000) + 'k';
+            if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+            return String(Math.round(n));
+        }
+
+        function getSlicedGlobalData() {
+            const g = (globalData && globalData.global) ? globalData.global : {};
+            const allLabels = Array.isArray(g.labels) ? g.labels : [];
+            const totalCount = allLabels.length;
+            const take = (globalPeriod === 'all' || totalCount <= globalPeriod) ? totalCount : globalPeriod;
+            const sliceArr = (arr) => Array.isArray(arr) ? arr.slice(-take) : [];
+
+            const revNew = sliceArr(g.revNew);
+            const revRep = sliceArr(g.revRep);
+            const pieNew = revNew.reduce((s, v) => s + (Number(v) || 0), 0);
+            const pieRep = revRep.reduce((s, v) => s + (Number(v) || 0), 0);
+            const pie = (globalPeriod === 'all' && Array.isArray(g.pie) && g.pie.length === 2)
+                ? g.pie
+                : [pieNew, pieRep];
+
+            return {
+                totalCount,
+                shownCount: take,
+                labels: sliceArr(allLabels),
+                revNew,
+                revRep,
+                pie,
+                salesNew: sliceArr(g.salesNew),
+                salesRep: sliceArr(g.salesRep),
+                planPercent: sliceArr(g.planPercent),
+                planPercentNew: sliceArr(g.planPercentNew),
+                planPercentRep: sliceArr(g.planPercentRep),
+                conversion: sliceArr(g.conversion),
+                avgCheck: sliceArr(g.avgCheck),
+                leads: sliceArr(g.leads)
+            };
+        }
+
+        function prepareChartScroll(canvasId, count, pxPerMonth) {
+            const wrap = document.getElementById('wrap-' + canvasId);
+            if (!wrap) return;
+            wrap.style.minWidth = Math.max(count * pxPerMonth, 0) + 'px';
+            wrap.style.width = '100%';
+            const scroller = wrap.parentElement;
+            if (scroller) {
+                requestAnimationFrame(() => {
+                    scroller.scrollLeft = scroller.scrollWidth;
+                });
+            }
+        }
+
+        function scheduleGlobalChart(canvasId, renderFn, immediate) {
+            if (_globalChartObservers[canvasId]) {
+                _globalChartObservers[canvasId].disconnect();
+                delete _globalChartObservers[canvasId];
+            }
+            const run = () => {
+                if (typeof Chart === 'undefined') setTimeout(renderFn, 300);
+                else renderFn();
+            };
+            if (immediate) {
+                run();
+                return;
+            }
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const obs = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        observer.disconnect();
+                        delete _globalChartObservers[canvasId];
+                        run();
+                    }
+                });
+            }, { threshold: 0.05 });
+            _globalChartObservers[canvasId] = obs;
+            obs.observe(canvas);
+        }
+
+        function updateGlobalPeriodUI(shownCount, totalCount) {
+            const activeCls = 'px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all bg-white text-slate-900 shadow-sm';
+            const inactiveCls = 'px-3 py-1.5 rounded-lg flex-1 sm:flex-none whitespace-nowrap transition-all text-slate-500 hover:text-slate-900';
+            [3, 6, 12, 'all'].forEach(p => {
+                const btn = document.getElementById('period-btn-' + p);
+                if (btn) btn.className = (globalPeriod === p) ? activeCls : inactiveCls;
+            });
+            const infoEl = document.getElementById('global-period-info');
+            if (infoEl && totalCount !== undefined) {
+                infoEl.innerText = totalCount > 0
+                    ? `Показано ${shownCount} из ${totalCount} мес.`
+                    : 'Нет данных за период';
+            }
+        }
+
+        function updatePlanModeUI() {
+            const activeCls = 'px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm transition';
+            const inactiveCls = 'px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 transition';
+            ['sum', 'new', 'rep', 'all'].forEach(m => {
+                const btn = document.getElementById('plan-mode-' + m);
+                if (btn) btn.className = (planChartMode === m) ? activeCls : inactiveCls;
+            });
+        }
+
+        function setGlobalPeriod(period) {
+            if (globalPeriod === period) return;
+            globalPeriod = period;
+            initGlobalCharts(true);
+        }
+
+        function setPlanChartMode(mode) {
+            if (planChartMode === mode) return;
+            planChartMode = mode;
+            updatePlanModeUI();
+            renderGlobalPlanChart();
+        }
+
+        function renderGlobalPlanChart() {
             if (!globalData || !globalData.global) return;
-            const g = globalData.global;
-            const months = g.labels;
-            const colorNew = '#3b82f6'; const colorRep = '#818cf8';
+            const d = getSlicedGlobalData();
+            const pxPerMonth = planChartMode === 'all' ? 92 : 62;
+            prepareChartScroll('globalPlanChart', d.labels.length, pxPerMonth);
 
+            let datasets = [];
+            if (planChartMode === 'sum') {
+                datasets = [{
+                    label: 'Суммарно',
+                    data: d.planPercent,
+                    backgroundColor: (ctx) => ctx.raw >= 100 ? '#10b981' : '#64748b',
+                    borderRadius: 6,
+                    maxBarThickness: 36
+                }];
+            } else if (planChartMode === 'new') {
+                datasets = [{
+                    label: 'Новые',
+                    data: d.planPercentNew,
+                    backgroundColor: '#3b82f6',
+                    borderRadius: 6,
+                    maxBarThickness: 36
+                }];
+            } else if (planChartMode === 'rep') {
+                datasets = [{
+                    label: 'Повторные',
+                    data: d.planPercentRep,
+                    backgroundColor: '#818cf8',
+                    borderRadius: 6,
+                    maxBarThickness: 36
+                }];
+            } else {
+                datasets = [
+                    { label: 'Сумм.', data: d.planPercent, backgroundColor: (ctx) => ctx.raw >= 100 ? '#10b981' : '#64748b', borderRadius: 4, barPercentage: 0.8 },
+                    { label: 'Нов.', data: d.planPercentNew, backgroundColor: '#3b82f6', borderRadius: 4, barPercentage: 0.8 },
+                    { label: 'Повт.', data: d.planPercentRep, backgroundColor: '#818cf8', borderRadius: 4, barPercentage: 0.8 }
+                ];
+            }
+
+            if (window.gPlanChart) window.gPlanChart.destroy();
+            window.gPlanChart = new Chart(document.getElementById('globalPlanChart'), {
+                type: 'bar',
+                data: { labels: d.labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 22 } },
+                    plugins: {
+                        legend: {
+                            display: planChartMode === 'all',
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 8, padding: 12, font: { size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%` }
+                        },
+                        datalabels: {
+                            color: '#475569',
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 2,
+                            font: { weight: 'bold', size: planChartMode === 'all' ? 9 : 11 },
+                            formatter: (v) => v > 0 ? v + '%' : ''
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: { color: '#64748b', font: { size: 11 }, maxRotation: 0, autoSkip: false }
+                        },
+                        y: { display: false, beginAtZero: true, grace: '22%' }
+                    }
+                }
+            });
+        }
+
+        function initGlobalCharts(immediate = false) {
+            if (!globalData || !globalData.global) return;
+            const dInit = getSlicedGlobalData();
+            updateGlobalPeriodUI(dInit.shownCount, dInit.totalCount);
+            updatePlanModeUI();
+
+            const colorNew = '#3b82f6';
+            const colorRep = '#818cf8';
             Chart.defaults.font.family = 'Inter';
 
-            lazyLoadChart('globalRevenueChart', () => {
+            scheduleGlobalChart('globalRevenueChart', () => {
+                const d = getSlicedGlobalData();
+                prepareChartScroll('globalRevenueChart', d.labels.length, 64);
                 if (window.gRevChart) window.gRevChart.destroy();
                 window.gRevChart = new Chart(document.getElementById('globalRevenueChart'), {
                     type: 'bar',
-                    data: { labels: months, datasets: [
-                        { label: 'Новые', data: g.revNew, backgroundColor: colorNew, borderRadius: 4, datalabels: { display: false } },
-                        { label: 'Повторные', data: g.revRep, backgroundColor: colorRep, borderRadius: 4, datalabels: { display: true, align: 'top', anchor: 'end', color: '#475569', font: { weight: 'bold', size: 11 }, formatter: (val, ctx) => { const total = ctx.chart.data.datasets[0].data[ctx.dataIndex] + ctx.chart.data.datasets[1].data[ctx.dataIndex]; if(total === 0) return ''; if(total >= 1000000) return (total/1000000).toFixed(2) + 'M'; if(total >= 1000) return (total/1000).toFixed(0) + 'k'; return total; } } }
-                    ]},
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 25 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, border: {display: false}, grid: { borderDash: [4, 4] }, grace: '20%' } } }
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            { label: 'Новые', data: d.revNew, backgroundColor: colorNew, borderRadius: 4, maxBarThickness: 40, datalabels: { display: false } },
+                            {
+                                label: 'Повторные',
+                                data: d.revRep,
+                                backgroundColor: colorRep,
+                                borderRadius: 4,
+                                maxBarThickness: 40,
+                                datalabels: {
+                                    display: true,
+                                    align: 'top',
+                                    anchor: 'end',
+                                    color: '#475569',
+                                    font: { weight: 'bold', size: 11 },
+                                    formatter: (val, ctx) => {
+                                        const total = (ctx.chart.data.datasets[0].data[ctx.dataIndex] || 0) + (ctx.chart.data.datasets[1].data[ctx.dataIndex] || 0);
+                                        if (total === 0) return '';
+                                        if (total >= 1000000) return (total / 1000000).toFixed(2) + 'M';
+                                        if (total >= 1000) return (total / 1000).toFixed(0) + 'k';
+                                        return total;
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 20 } },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatMoney(ctx.parsed.y)}` }
+                            }
+                        },
+                        scales: {
+                            x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } },
+                            y: { stacked: true, border: { display: false }, grid: { borderDash: [4, 4] }, grace: '20%', ticks: { callback: (v) => formatCompact(v) } }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
-            lazyLoadChart('globalPieChart', () => {
+            scheduleGlobalChart('globalPieChart', () => {
+                const d = getSlicedGlobalData();
                 if (window.gPieChart) window.gPieChart.destroy();
                 window.gPieChart = new Chart(document.getElementById('globalPieChart'), {
-                    type: 'doughnut', data: { labels: ['Новые', 'Повторные'], datasets: [{ data: g.pie, backgroundColor: [colorNew, colorRep], borderWidth: 0 }] },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', layout: { padding: 15 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 15 } }, datalabels: { color: '#fff', font: {weight: 'bold', size: 11}, textAlign: 'center', formatter: (v, ctx) => { if (v === 0) return ''; const total = ctx.dataset.data.reduce((a, b) => a + b, 0); return `${v >= 1000000 ? (v/1000000).toFixed(1) + 'M' : (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v)}\n(${Math.round((v / total) * 100)}%)`; } } } }
+                    type: 'doughnut',
+                    data: { labels: ['Новые', 'Повторные'], datasets: [{ data: d.pie, backgroundColor: [colorNew, colorRep], borderWidth: 0 }] },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        layout: { padding: 15 },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 15 } },
+                            tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${formatMoney(ctx.parsed)}` } },
+                            datalabels: {
+                                color: '#fff',
+                                font: { weight: 'bold', size: 11 },
+                                textAlign: 'center',
+                                formatter: (v, ctx) => {
+                                    if (v === 0) return '';
+                                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                    if (!total) return '';
+                                    return `${v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v)}\n(${Math.round((v / total) * 100)}%)`;
+                                }
+                            }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
-            lazyLoadChart('globalSalesChart', () => {
+            scheduleGlobalChart('globalSalesChart', () => {
+                const d = getSlicedGlobalData();
+                prepareChartScroll('globalSalesChart', d.labels.length, 60);
                 if (window.gSalesChart) window.gSalesChart.destroy();
                 window.gSalesChart = new Chart(document.getElementById('globalSalesChart'), {
-                    type: 'bar', data: { labels: months, datasets: [ { label: 'Новые продажи', data: g.salesNew, backgroundColor: colorNew, borderRadius: 4, datalabels: { display: false } }, { label: 'Повторные продажи', data: g.salesRep, backgroundColor: colorRep, borderRadius: 4, datalabels: { display: true, align: 'top', anchor: 'end', color: '#475569', font: { weight: 'bold', size: 11 }, formatter: (v, ctx) => { const total = ctx.chart.data.datasets[0].data[ctx.dataIndex] + ctx.chart.data.datasets[1].data[ctx.dataIndex]; return total > 0 ? total : ''; } } } ] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 25 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, border: {display: false}, grace: '20%' } } }
+                    type: 'bar',
+                    data: {
+                        labels: d.labels,
+                        datasets: [
+                            { label: 'Новые продажи', data: d.salesNew, backgroundColor: colorNew, borderRadius: 4, maxBarThickness: 40, datalabels: { display: false } },
+                            {
+                                label: 'Повторные продажи',
+                                data: d.salesRep,
+                                backgroundColor: colorRep,
+                                borderRadius: 4,
+                                maxBarThickness: 40,
+                                datalabels: {
+                                    display: true,
+                                    align: 'top',
+                                    anchor: 'end',
+                                    color: '#475569',
+                                    font: { weight: 'bold', size: 11 },
+                                    formatter: (v, ctx) => {
+                                        const total = (ctx.chart.data.datasets[0].data[ctx.dataIndex] || 0) + (ctx.chart.data.datasets[1].data[ctx.dataIndex] || 0);
+                                        return total > 0 ? total : '';
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 20 } } },
+                        scales: {
+                            x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: { size: 11 } } },
+                            y: { stacked: true, border: { display: false }, grace: '20%' }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
-           lazyLoadChart('globalPlanChart', () => {
-    if (window.gPlanChart) window.gPlanChart.destroy();
-    window.gPlanChart = new Chart(document.getElementById('globalPlanChart'), {
-        type: 'bar',
-        data: {
-            labels: months,
-            datasets: [
-                {
-                    label: 'Суммарно', data: g.planPercent,
-                    backgroundColor: (ctx) => ctx.raw >= 100 ? '#10b981' : '#64748b',
-                    borderRadius: 4, barPercentage: 0.7
-                },
-                {
-                    label: 'Новые', data: g.planPercentNew,
-                    backgroundColor: '#3b82f6', borderRadius: 4, barPercentage: 0.7
-                },
-                {
-                    label: 'Повторные', data: g.planPercentRep,
-                    backgroundColor: '#818cf8', borderRadius: 4, barPercentage: 0.7
-                }
-            ]
-        },
-        options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 15 } },
-                datalabels: { color: '#fff', align: 'center', font: { weight: 'bold', size: 10 }, formatter: (v) => v > 0 ? v + '%' : '' }
-            },
-            scales: {
-                x: { grid: { display: false } },
-                y: { display: false, grace: '20%' }
-            }
-        }
-    });
-});
+            scheduleGlobalChart('globalPlanChart', renderGlobalPlanChart, immediate);
 
-            lazyLoadChart('globalConvChart', () => {
+            scheduleGlobalChart('globalConvChart', () => {
+                const d = getSlicedGlobalData();
+                prepareChartScroll('globalConvChart', d.labels.length, 62);
                 if (window.gConvChart) window.gConvChart.destroy();
                 window.gConvChart = new Chart(document.getElementById('globalConvChart'), {
-                    type: 'line', data: { labels: months, datasets: [{ data: g.conversion, borderColor: '#10b981', fill: true, backgroundColor: 'rgba(16, 185, 129, 0.1)', tension: 0.4, borderWidth: 3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 15, bottom: 10, left: 15, right: 15 } }, plugins: { legend: {display: false}, datalabels: { display: true, align: 'top', color: '#10b981', font: {weight: 'bold', size: 12}, formatter: (v) => v > 0 ? Math.round(v) + '%' : '' } }, scales: { x: { display: false }, y: { display: false, min: 0, grace: '25%' } } }
+                    type: 'line',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{
+                            data: d.conversion,
+                            borderColor: '#10b981',
+                            fill: true,
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#10b981',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 24, bottom: 4, left: 16, right: 16 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (ctx) => `Конверсия: ${(ctx.parsed.y || 0).toFixed(1)}%` } },
+                            datalabels: {
+                                display: true,
+                                align: 'top',
+                                offset: 4,
+                                color: '#10b981',
+                                font: { weight: 'bold', size: 11 },
+                                formatter: (v) => v > 0 ? Math.round(v) + '%' : ''
+                            }
+                        },
+                        scales: {
+                            x: { display: true, grid: { display: false }, border: { display: false }, ticks: { color: '#94a3b8', font: { size: 10, weight: '600' }, maxRotation: 0, autoSkip: false } },
+                            y: { display: false, min: 0, grace: '25%' }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
-            lazyLoadChart('globalCheckChart', () => {
+            scheduleGlobalChart('globalCheckChart', () => {
+                const d = getSlicedGlobalData();
+                prepareChartScroll('globalCheckChart', d.labels.length, 66);
                 if (window.gCheckChart) window.gCheckChart.destroy();
                 window.gCheckChart = new Chart(document.getElementById('globalCheckChart'), {
-                    type: 'line', data: { labels: months, datasets: [{ data: g.avgCheck, borderColor: '#3b82f6', fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.4, borderWidth: 3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 15, bottom: 10, left: 20, right: 20 } }, plugins: { legend: {display: false}, datalabels: { display: true, align: 'top', color: '#3b82f6', font: {weight: 'bold', size: 11}, formatter: (v) => v > 0 ? new Intl.NumberFormat('ru-RU').format(Math.round(v)) : '' } }, scales: { x: { display: false }, y: { display: false, min: 0, grace: '25%' } } }
+                    type: 'line',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{
+                            data: d.avgCheck,
+                            borderColor: '#3b82f6',
+                            fill: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#3b82f6',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 24, bottom: 4, left: 18, right: 18 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (ctx) => `Средний чек: ${formatMoney(ctx.parsed.y)}` } },
+                            datalabels: {
+                                display: true,
+                                align: 'top',
+                                offset: 4,
+                                color: '#3b82f6',
+                                font: { weight: 'bold', size: 11 },
+                                formatter: (v) => v > 0 ? formatCompact(v) : ''
+                            }
+                        },
+                        scales: {
+                            x: { display: true, grid: { display: false }, border: { display: false }, ticks: { color: '#94a3b8', font: { size: 10, weight: '600' }, maxRotation: 0, autoSkip: false } },
+                            y: { display: false, min: 0, grace: '25%' }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
-            lazyLoadChart('globalLeadsChart', () => {
+            scheduleGlobalChart('globalLeadsChart', () => {
+                const d = getSlicedGlobalData();
+                prepareChartScroll('globalLeadsChart', d.labels.length, 62);
                 if (window.gLeadsChart) window.gLeadsChart.destroy();
                 window.gLeadsChart = new Chart(document.getElementById('globalLeadsChart'), {
-                    type: 'line', data: { labels: months, datasets: [{ data: g.leads, borderColor: '#a855f7', fill: true, backgroundColor: 'rgba(168, 85, 247, 0.1)', tension: 0.4, borderWidth: 3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 15, bottom: 10, left: 15, right: 15 } }, plugins: { legend: {display: false}, datalabels: { display: true, align: 'top', color: '#a855f7', font: {weight: 'bold', size: 12}, formatter: (v) => v > 0 ? v : '' } }, scales: { x: { display: false }, y: { display: false, min: 0, grace: '25%' } } }
+                    type: 'line',
+                    data: {
+                        labels: d.labels,
+                        datasets: [{
+                            data: d.leads,
+                            borderColor: '#a855f7',
+                            fill: true,
+                            backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#a855f7',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 24, bottom: 4, left: 16, right: 16 } },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (ctx) => `Лидов: ${ctx.parsed.y}` } },
+                            datalabels: {
+                                display: true,
+                                align: 'top',
+                                offset: 4,
+                                color: '#a855f7',
+                                font: { weight: 'bold', size: 11 },
+                                formatter: (v) => v > 0 ? v : ''
+                            }
+                        },
+                        scales: {
+                            x: { display: true, grid: { display: false }, border: { display: false }, ticks: { color: '#94a3b8', font: { size: 10, weight: '600' }, maxRotation: 0, autoSkip: false } },
+                            y: { display: false, min: 0, grace: '25%' }
+                        }
+                    }
                 });
-            });
+            }, immediate);
 
             globalChartsInitialized = true;
         }
