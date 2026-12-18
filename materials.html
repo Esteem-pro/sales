@@ -916,20 +916,20 @@
                 .replace(/'/g, '&#039;');
         }
 
+      // ============================================
+        // 7. ЛОГИКА СКРЫТИЯ/ПОКАЗА ШАПКИ ПРИ СКРОЛЛЕ (RESIZE OBSERVER + rAF)
         // ============================================
-        // 7. ЛОГИКА СКРЫТИЯ/ПОКАЗА ШАПКИ ПРИ СКРОЛЛЕ
-        // ============================================
-        let lastScrollTop = 0;
         const portalNav = document.getElementById('portal-nav');
         const extraHeader = document.getElementById('main-header');
 
         window.initScrollLayout = () => {
             if (!portalNav) return;
-            const navH = portalNav.offsetHeight;
+            const navH = portalNav.offsetHeight || 60;
             const headerH = extraHeader ? extraHeader.offsetHeight : 0;
-            
+
             document.documentElement.style.setProperty('--nav-height', navH + 'px');
-            
+            document.documentElement.style.setProperty('--header-height', headerH + 'px');
+
             document.querySelectorAll('.scroll-area').forEach(area => {
                 let spacer = area.querySelector('.safe-spacer');
                 if (!spacer) {
@@ -943,25 +943,41 @@
 
         if (portalNav) {
             setTimeout(window.initScrollLayout, 50);
-            window.addEventListener('resize', window.initScrollLayout);
+            window.addEventListener('resize', window.initScrollLayout, { passive: true });
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(window.initScrollLayout).observe(portalNav);
+                if (extraHeader) new ResizeObserver(window.initScrollLayout).observe(extraHeader);
+            }
 
             document.querySelectorAll('.scroll-area').forEach(scrollArea => {
-                scrollArea.addEventListener('scroll', function() {
-                    let currentScroll = this.scrollTop;
-                    let maxScroll = this.scrollHeight - this.clientHeight;
-                    
-                    if (currentScroll <= 0 || currentScroll >= maxScroll - 5) return;
-                    if (Math.abs(currentScroll - lastScrollTop) <= 5) return;
+                let ticking = false;
+                let isNavHidden = false;
+                let lastScrollY = 0;
 
-                    if (currentScroll > lastScrollTop && currentScroll > 50) {
-                        portalNav.style.transform = 'translateY(-100%)'; 
-                        if (extraHeader) extraHeader.style.transform = 'translateY(calc(-1 * var(--nav-height)))';
-                    } else {
-                        portalNav.style.transform = 'translateY(0)'; 
-                        if (extraHeader) extraHeader.style.transform = 'translateY(0)';
+                scrollArea.addEventListener('scroll', function() {
+                    const currentScroll = this.scrollTop;
+                    const maxScroll = this.scrollHeight - this.clientHeight;
+                    if (currentScroll < 0 || (maxScroll > 0 && currentScroll >= maxScroll - 5)) return;
+
+                    if (!ticking) {
+                        window.requestAnimationFrame(() => {
+                            const delta = currentScroll - lastScrollY;
+                            if (currentScroll > 50 && delta > 6 && !isNavHidden) {
+                                isNavHidden = true;
+                                portalNav.style.transform = 'translateY(-100%)';
+                                if (extraHeader) extraHeader.style.transform = 'translateY(calc(-1 * var(--nav-height)))';
+                                document.body.classList.add('nav-hidden');
+                            } else if ((delta < -6 || currentScroll <= 20) && isNavHidden) {
+                                isNavHidden = false;
+                                portalNav.style.transform = 'translateY(0)';
+                                if (extraHeader) extraHeader.style.transform = 'translateY(0)';
+                                document.body.classList.remove('nav-hidden');
+                            }
+                            lastScrollY = Math.max(0, currentScroll);
+                            ticking = false;
+                        });
+                        ticking = true;
                     }
-                    
-                    lastScrollTop = currentScroll;
                 }, { passive: true });
             });
         }
