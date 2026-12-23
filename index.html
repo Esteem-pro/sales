@@ -46,7 +46,6 @@
         .badge-red { background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
         .badge-neutral { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
         
-        /* ДОБАВЛЕНО: overflow-x: hidden для запрета качки */
         .scroll-area { 
             flex: 1; 
             overflow-y: auto; 
@@ -54,12 +53,12 @@
             width: 100%;
             padding-bottom: calc(env(safe-area-inset-bottom) + 120px); 
         }
-  .scroll-area::-webkit-scrollbar { width: 6px; }
+        .scroll-area::-webkit-scrollbar { width: 6px; }
         .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .loader { border: 3px solid #f3f4f6; border-top: 3px solid #0ea5e9; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
-       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         .chart-scroll { -webkit-overflow-scrolling: touch; }
         .chart-scroll::-webkit-scrollbar { height: 5px; }
         .chart-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -83,7 +82,6 @@
         </div>
     </div>
 
-    <!-- ДОБАВЛЕНО: overflow-x-hidden -->
     <div id="dashboard-screen" class="hidden h-full flex flex-col w-full relative overflow-x-hidden">
         
         <!-- ОБЩЕПОРТАЛЬНАЯ НАВИГАЦИЯ -->
@@ -118,277 +116,300 @@
             </div>
         </header>
 
-<main class="scroll-area w-full" id="personal-stats-view">
-    <div class="max-w-7xl mx-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-hidden">
+        <main class="scroll-area w-full" id="personal-stats-view">
+            <div class="max-w-7xl mx-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 overflow-x-hidden">
 
-        <!-- 1. СУММАРНАЯ ВЫРУЧКА (hero на всю ширину) -->
-        <div class="bento-card md:col-span-2 lg:col-span-4 bg-slate-900 text-white border-none shadow-xl relative overflow-hidden">
-            <div class="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
-                <div class="shrink-0">
-                    <span class="text-slate-400 text-sm font-medium mb-1 block">Суммарная выручка</span>
-                    <div class="text-4xl sm:text-5xl font-extrabold" id="total-revenue">0 ₽</div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
-                    <div>
-                        <div class="flex justify-between text-xs font-medium mb-1.5">
-                            <span class="text-slate-400">Новые продажи</span>
-                            <span id="rev-new-hero" class="text-slate-100 font-bold">0 ₽</span>
+                <!-- 1. СУММАРНАЯ ВЫРУЧКА (hero на всю ширину) -->
+                <div class="bento-card md:col-span-2 lg:col-span-4 bg-slate-900 text-white border-none shadow-xl relative overflow-hidden">
+                    <div class="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+                        <div class="shrink-0">
+                            <span class="text-slate-400 text-sm font-medium mb-1 block">Суммарная выручка</span>
+                            <div class="text-4xl sm:text-5xl font-extrabold" id="total-revenue">0 ₽</div>
                         </div>
-                        <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden"><div id="bar-rev-new" class="bg-blue-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div></div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-xs font-medium mb-1.5">
-                            <span class="text-slate-400">Повторные продажи</span>
-                            <span id="rev-rep-hero" class="text-slate-100 font-bold">0 ₽</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                            <div>
+                                <div class="flex justify-between text-xs font-medium mb-1.5">
+                                    <span class="text-slate-400">Новые продажи</span>
+                                    <span id="rev-new-hero" class="text-slate-100 font-bold">0 ₽</span>
+                                </div>
+                                <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden"><div id="bar-rev-new" class="bg-blue-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-medium mb-1.5">
+                                    <span class="text-slate-400">Повторные продажи</span>
+                                    <span id="rev-rep-hero" class="text-slate-100 font-bold">0 ₽</span>
+                                </div>
+                                <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden"><div id="bar-rev-rep" class="bg-indigo-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div></div>
+                            </div>
                         </div>
-                        <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden"><div id="bar-rev-rep" class="bg-indigo-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div></div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- 2. ФАКТИЧЕСКИЕ ПОСТУПЛЕНИЯ -->
-        <div class="bento-card md:col-span-1 lg:col-span-1">
-            <span class="metric-title flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 block"></span>Фактические поступления</span>
-            <div class="metric-value mt-auto" id="cash-inflow">0 ₽</div>
-        </div>
+                <!-- 2. ФАКТИЧЕСКИЕ ПОСТУПЛЕНИЯ -->
+                <div class="bento-card md:col-span-1 lg:col-span-1">
+                    <span class="metric-title flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 block"></span>Фактические поступления</span>
+                    <div class="metric-value mt-auto" id="cash-inflow">0 ₽</div>
+                </div>
 
-        <!-- 3. ДЕБИТОРКА -->
-        <div class="bento-card md:col-span-1 lg:col-span-2 flex flex-row">
-            <div class="flex-1 pr-4 flex flex-col justify-between border-r border-slate-100">
-                <span class="metric-title">Полученная дебиторка</span>
-                <div class="text-2xl font-extrabold text-slate-800" id="deb-received">0 ₽</div>
-            </div>
-            <div class="flex-1 pl-4 flex flex-col justify-between">
-                <span class="metric-title">Новая дебиторка</span>
-                <div class="text-2xl font-extrabold text-yellow-500" id="deb-new">0 ₽</div>
-            </div>
-        </div>
+                <!-- 3. ДЕБИТОРКА -->
+                <div class="bento-card md:col-span-1 lg:col-span-2 flex flex-row">
+                    <div class="flex-1 pr-4 flex flex-col justify-between border-r border-slate-100">
+                        <span class="metric-title">Полученная дебиторка</span>
+                        <div class="text-2xl font-extrabold text-slate-800" id="deb-received">0 ₽</div>
+                    </div>
+                    <div class="flex-1 pl-4 flex flex-col justify-between">
+                        <span class="metric-title">Новая дебиторка</span>
+                        <div class="text-2xl font-extrabold text-yellow-500" id="deb-new">0 ₽</div>
+                    </div>
+                </div>
 
-        <!-- 4. КОНВЕРСИЯ -->
-        <div class="bento-card md:col-span-2 lg:col-span-1">
-            <span class="metric-title">Конверсия (Лид → Продажа)</span>
-            <div class="metric-value" id="conversion">0%</div>
-            <div class="mt-auto pt-4 w-full">
-                <div id="conv-vs-dept" class="badge"></div>
-            </div>
-        </div>
+                <!-- 4. КОНВЕРСИЯ -->
+                <div class="bento-card md:col-span-2 lg:col-span-1">
+                    <span class="metric-title">Конверсия (Лид → Продажа)</span>
+                    <div class="metric-value" id="conversion">0%</div>
+                    <div class="mt-auto pt-4 w-full">
+                        <div id="conv-vs-dept" class="badge"></div>
+                    </div>
+                </div>
 
-<!-- 5. ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ (3 горизонтальные строки) -->
-        <div class="bento-card md:col-span-2 lg:col-span-4">
-            <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="metric-title mb-0">Выполнение плана и прогноз</span>
-                <span class="text-[11px] font-medium text-slate-400">↑↓ к прошлому мес.</span>
-            </div>
+                <!-- 5. ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ (3 горизонтальные строки + маркер темпа) -->
+                <div class="bento-card md:col-span-2 lg:col-span-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="metric-title mb-0">Выполнение плана и прогноз</span>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-400">
+                            <span class="inline-flex items-center gap-1.5" title="Ожидаемый процент выполнения плана на сегодняшнюю дату при равномерном темпе">
+                                <span class="w-[2px] h-3 bg-slate-800 rounded-full inline-block"></span>
+                                <span>Темп дня: <strong id="plan-pace-label" class="text-slate-600 font-semibold tabular-nums">0%</strong></span>
+                            </span>
+                            <span class="hidden sm:inline text-slate-300">·</span>
+                            <span>↑↓ прогноз к пр. мес.</span>
+                        </div>
+                    </div>
 
-            <!-- Подписи колонок на ПК -->
-            <div class="hidden md:grid md:grid-cols-12 gap-4 px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <div class="md:col-span-4">Направление · Факт / План</div>
-                <div class="md:col-span-4">Выполнение</div>
-                <div class="md:col-span-4 text-right">Прогноз на конец месяца</div>
-            </div>
+                    <!-- Подписи колонок на ПК -->
+                    <div class="hidden md:grid md:grid-cols-12 gap-4 px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <div class="md:col-span-4">Направление · Факт / План</div>
+                        <div class="md:col-span-4">Выполнение и темп</div>
+                        <div class="md:col-span-4 text-right">Прогноз на конец месяца</div>
+                    </div>
 
-            <div class="space-y-2.5">
+                    <div class="space-y-2.5">
 
-                <!-- СУММАРНЫЙ (выделенная главная строка) -->
-                <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
-                    <div class="md:col-span-4 min-w-0">
-                        <div class="flex items-center justify-between md:justify-start gap-2">
+                        <!-- СУММАРНЫЙ (выделенная главная строка) -->
+                        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                            <div class="md:col-span-4 min-w-0">
+                                <div class="flex items-center justify-between md:justify-start gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-slate-800 shrink-0"></span>
+                                        <span class="font-extrabold text-slate-900 text-sm sm:text-base truncate">Суммарный</span>
+                                    </div>
+                                    <span id="planSumDiff" class="shrink-0"></span>
+                                </div>
+                                <div id="planSumAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center gap-3">
+                                <div id="planSumTrack" class="relative flex-1 flex items-center py-1">
+                                    <div class="w-full bg-slate-200/80 rounded-full h-2.5 overflow-hidden">
+                                        <div id="planSumBar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 0%"></div>
+                                    </div>
+                                    <div id="planSumPace" class="hidden absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2.5px] h-4 bg-slate-900 rounded-full ring-2 ring-slate-50 pointer-events-none transition-all duration-500" style="left: 0%"></div>
+                                </div>
+                                <span id="planSumPercent" class="text-xl font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-200/60 md:border-none">
+                                <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="planSumForecast" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">0 ₽</span>
+                                    <span id="planSumForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- НОВЫЕ -->
+                        <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                            <div class="md:col-span-4 min-w-0">
+                                <div class="flex items-center justify-between md:justify-start gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+                                        <span class="font-bold text-slate-800 text-sm truncate">Новые</span>
+                                    </div>
+                                    <span id="planNewDiff" class="shrink-0"></span>
+                                </div>
+                                <div id="planNewAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center gap-3">
+                                <div id="planNewTrack" class="relative flex-1 flex items-center py-1">
+                                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div id="planNewBar" class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+                                    </div>
+                                    <div id="planNewPace" class="hidden absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-slate-800/85 rounded-full ring-2 ring-white pointer-events-none transition-all duration-500" style="left: 0%"></div>
+                                </div>
+                                <span id="planNewPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
+                                <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="planNewForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
+                                    <span id="planNewForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ПОВТОРНЫЕ -->
+                        <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+                            <div class="md:col-span-4 min-w-0">
+                                <div class="flex items-center justify-between md:justify-start gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
+                                        <span class="font-bold text-slate-800 text-sm truncate">Повторные</span>
+                                    </div>
+                                    <span id="planRepDiff" class="shrink-0"></span>
+                                </div>
+                                <div id="planRepAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center gap-3">
+                                <div id="planRepTrack" class="relative flex-1 flex items-center py-1">
+                                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div id="planRepBar" class="h-full rounded-full bg-indigo-400 transition-all duration-500" style="width: 0%"></div>
+                                    </div>
+                                    <div id="planRepPace" class="hidden absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-slate-800/85 rounded-full ring-2 ring-white pointer-events-none transition-all duration-500" style="left: 0%"></div>
+                                </div>
+                                <span id="planRepPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
+                            </div>
+
+                            <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
+                                <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="planRepForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
+                                    <span id="planRepForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 6. СРЕДНИЙ ЧЕК -->
+                <div class="bento-card md:col-span-2 lg:col-span-2">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="metric-title">Средний чек</span>
+                    </div>
+                    <div class="metric-value" id="avg-check">0 ₽</div>
+                    <div class="mt-3 w-full">
+                        <div id="avg-check-vs-dept" class="badge"></div>
+                    </div>
+                    <div class="mt-6 space-y-4">
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1.5">
+                                <span class="text-slate-500">Новые продажи <span class="text-xs font-normal text-slate-400 ml-1" id="dept-avg-check-new"></span></span>
+                                <span class="text-slate-800 font-bold" id="avg-check-new">0 ₽</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"><div class="bg-blue-500 h-full rounded-full" id="bar-check-new" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm font-medium mb-1.5">
+                                <span class="text-slate-500">Повторные продажи <span class="text-xs font-normal text-slate-400 ml-1" id="dept-avg-check-rep"></span></span>
+                                <span class="text-slate-800 font-bold" id="avg-check-rep">0 ₽</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"><div class="bg-indigo-400 h-full rounded-full" id="bar-check-rep" style="width: 0%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. СТРУКТУРА ВЫРУЧКИ -->
+                <div class="bento-card md:col-span-2 lg:col-span-2">
+                    <span class="metric-title">Структура выручки</span>
+                    <div class="flex flex-col sm:flex-row items-center gap-6 my-auto pt-2">
+                        <div class="relative w-44 h-44 shrink-0">
+                            <canvas id="revenuePieChart"></canvas>
+                        </div>
+                        <div class="flex-1 w-full space-y-3">
+                            <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-medium text-slate-500">Новые продажи</span>
+                                        <span id="rev-new-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
+                                    </div>
+                                </div>
+                                <span id="rev-new-percent" class="text-xl font-extrabold text-blue-600 tabular-nums shrink-0">0%</span>
+                            </div>
+                            <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
+                                    <div class="min-w-0">
+                                        <span class="block text-xs font-medium text-slate-500">Повторные продажи</span>
+                                        <span id="rev-rep-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
+                                    </div>
+                                </div>
+                                <span id="rev-rep-percent" class="text-xl font-extrabold text-indigo-500 tabular-nums shrink-0">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. ДИНАМИКА ЛИДОВ -->
+                <div class="bento-card md:col-span-2 lg:col-span-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 w-full mb-1">
+                        <span class="metric-title mb-0">Динамика обработки лидов</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg tabular-nums">
+                                <span id="avg-leads-per-day">0</span> / день
+                            </span>
+                            <div class="text-right flex items-center gap-1.5">
+                                <span class="text-xs text-slate-400 font-medium uppercase tracking-wide">Всего:</span>
+                                <span class="text-xl font-extrabold text-slate-800 tabular-nums" id="total-leads-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-64 mt-2"><canvas id="leadsChart"></canvas></div>
+                </div>
+
+                <!-- 9. КОЛИЧЕСТВО ПРОДАЖ -->
+                <div class="bento-card md:col-span-2 lg:col-span-1">
+                    <span class="metric-title">Количество продаж</span>
+                    <div class="metric-value tabular-nums" id="sales-count">0</div>
+
+                    <div class="mt-5">
+                        <div class="flex w-full h-2.5 rounded-full overflow-hidden bg-slate-100">
+                            <div id="bar-sales-new" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                            <div id="bar-sales-rep" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 mt-auto pt-5">
+                        <div class="bg-blue-50/70 border border-blue-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-2.5 h-2.5 rounded-full bg-slate-800 shrink-0"></span>
-                                <span class="font-extrabold text-slate-900 text-sm sm:text-base truncate">Суммарный</span>
+                                <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                                <span class="text-xs font-semibold text-blue-900/70 truncate">Новые</span>
                             </div>
-                            <span id="planSumDiff" class="shrink-0"></span>
+                            <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                                <span id="sales-new-count" class="text-base font-extrabold text-blue-700">0</span>
+                                <span id="sales-new-pct" class="text-[11px] font-bold text-blue-500">0%</span>
+                            </div>
                         </div>
-                        <div id="planSumAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center gap-3">
-                        <div class="flex-1 bg-slate-200/80 rounded-full h-2.5 overflow-hidden">
-                            <div id="planSumBar" class="h-full rounded-full bg-slate-800 transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <span id="planSumPercent" class="text-xl font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-200/60 md:border-none">
-                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
-                        <div class="flex items-center gap-2">
-                            <span id="planSumForecast" class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">0 ₽</span>
-                            <span id="planSumForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- НОВЫЕ -->
-                <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
-                    <div class="md:col-span-4 min-w-0">
-                        <div class="flex items-center justify-between md:justify-start gap-2">
+                        <div class="bg-indigo-50/70 border border-indigo-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
-                                <span class="font-bold text-slate-800 text-sm truncate">Новые</span>
+                                <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+                                <span class="text-xs font-semibold text-indigo-900/70 truncate">Повторные</span>
                             </div>
-                            <span id="planNewDiff" class="shrink-0"></span>
-                        </div>
-                        <div id="planNewAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center gap-3">
-                        <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div id="planNewBar" class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <span id="planNewPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
-                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
-                        <div class="flex items-center gap-2">
-                            <span id="planNewForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
-                            <span id="planNewForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ПОВТОРНЫЕ -->
-                <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
-                    <div class="md:col-span-4 min-w-0">
-                        <div class="flex items-center justify-between md:justify-start gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
-                                <span class="font-bold text-slate-800 text-sm truncate">Повторные</span>
-                            </div>
-                            <span id="planRepDiff" class="shrink-0"></span>
-                        </div>
-                        <div id="planRepAmounts" class="text-xs sm:text-sm text-slate-500 mt-1">0 ₽ из 0 ₽</div>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center gap-3">
-                        <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div id="planRepBar" class="h-full rounded-full bg-indigo-400 transition-all duration-500" style="width: 0%"></div>
-                        </div>
-                        <span id="planRepPercent" class="text-lg font-extrabold text-slate-900 min-w-[3.75rem] text-right tabular-nums shrink-0">0%</span>
-                    </div>
-
-                    <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 pt-2.5 md:pt-0 border-t border-slate-100 md:border-none">
-                        <span class="text-xs font-medium text-slate-400 md:hidden">Прогноз:</span>
-                        <div class="flex items-center gap-2">
-                            <span id="planRepForecast" class="text-sm font-bold text-slate-800 tabular-nums">0 ₽</span>
-                            <span id="planRepForecastPct" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums">0%</span>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- 6. СРЕДНИЙ ЧЕК -->
-        <div class="bento-card md:col-span-2 lg:col-span-2">
-            <div class="flex justify-between items-start mb-2">
-                <span class="metric-title">Средний чек</span>
-            </div>
-            <div class="metric-value" id="avg-check">0 ₽</div>
-            <div class="mt-3 w-full">
-                <div id="avg-check-vs-dept" class="badge"></div>
-            </div>
-            <div class="mt-6 space-y-4">
-                <div>
-                    <div class="flex justify-between text-sm font-medium mb-1.5">
-                        <span class="text-slate-500">Новые продажи <span class="text-xs font-normal text-slate-400 ml-1" id="dept-avg-check-new"></span></span>
-                        <span class="text-slate-800 font-bold" id="avg-check-new">0 ₽</span>
-                    </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"><div class="bg-blue-500 h-full rounded-full" id="bar-check-new" style="width: 0%"></div></div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-sm font-medium mb-1.5">
-                        <span class="text-slate-500">Повторные продажи <span class="text-xs font-normal text-slate-400 ml-1" id="dept-avg-check-rep"></span></span>
-                        <span class="text-slate-800 font-bold" id="avg-check-rep">0 ₽</span>
-                    </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"><div class="bg-indigo-400 h-full rounded-full" id="bar-check-rep" style="width: 0%"></div></div>
-                </div>
-            </div>
-        </div>
-
-<!-- 7. СТРУКТУРА ВЫРУЧКИ -->
-        <div class="bento-card md:col-span-2 lg:col-span-2">
-            <span class="metric-title">Структура выручки</span>
-            <div class="flex flex-col sm:flex-row items-center gap-6 my-auto pt-2">
-                <div class="relative w-44 h-44 shrink-0">
-                    <canvas id="revenuePieChart"></canvas>
-                </div>
-                <div class="flex-1 w-full space-y-3">
-                    <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
-                            <div class="min-w-0">
-                                <span class="block text-xs font-medium text-slate-500">Новые продажи</span>
-                                <span id="rev-new-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
+                            <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                                <span id="sales-rep-count" class="text-base font-extrabold text-indigo-600">0</span>
+                                <span id="sales-rep-pct" class="text-[11px] font-bold text-indigo-400">0%</span>
                             </div>
                         </div>
-                        <span id="rev-new-percent" class="text-xl font-extrabold text-blue-600 tabular-nums shrink-0">0%</span>
-                    </div>
-                    <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
-                            <div class="min-w-0">
-                                <span class="block text-xs font-medium text-slate-500">Повторные продажи</span>
-                                <span id="rev-rep-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
-                            </div>
-                        </div>
-                        <span id="rev-rep-percent" class="text-xl font-extrabold text-indigo-500 tabular-nums shrink-0">0%</span>
                     </div>
                 </div>
+
             </div>
-        </div>
+        </main>
 
-        <!-- 8. ДИНАМИКА ЛИДОВ -->
-        <div class="bento-card md:col-span-2 lg:col-span-3">
-            <div class="flex justify-between items-center w-full mb-1">
-                <span class="metric-title mb-0">Динамика обработки лидов</span>
-                <div class="text-right flex items-center gap-2">
-                    <span class="text-xs text-slate-400 font-medium uppercase tracking-wide">Всего за месяц:</span>
-                    <span class="text-xl font-bold text-slate-800" id="total-leads-count">0</span>
-                </div>
-            </div>
-            <div class="relative w-full h-64 mt-2"><canvas id="leadsChart"></canvas></div>
-        </div>
-
-        <!-- 9. КОЛИЧЕСТВО ПРОДАЖ -->
-        <div class="bento-card md:col-span-2 lg:col-span-1">
-            <span class="metric-title">Количество продаж</span>
-            <div class="metric-value tabular-nums" id="sales-count">0</div>
-
-            <div class="mt-5">
-                <div class="flex w-full h-2.5 rounded-full overflow-hidden bg-slate-100">
-                    <div id="bar-sales-new" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
-                    <div id="bar-sales-rep" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <div class="space-y-2.5 mt-auto pt-5">
-                <div class="bg-blue-50/70 border border-blue-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
-                        <span class="text-xs font-semibold text-blue-900/70 truncate">Новые</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
-                        <span id="sales-new-count" class="text-base font-extrabold text-blue-700">0</span>
-                        <span id="sales-new-pct" class="text-[11px] font-bold text-blue-500">0%</span>
-                    </div>
-                </div>
-                <div class="bg-indigo-50/70 border border-indigo-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
-                        <span class="text-xs font-semibold text-indigo-900/70 truncate">Повторные</span>
-                    </div>
-                    <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
-                        <span id="sales-rep-count" class="text-base font-extrabold text-indigo-600">0</span>
-                        <span id="sales-rep-pct" class="text-[11px] font-bold text-indigo-400">0%</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-</main>
-
-<div id="global-stats-screen" class="hidden scroll-area w-full">
+        <div id="global-stats-screen" class="hidden scroll-area w-full">
             <div class="max-w-7xl mx-auto p-4 sm:p-6 overflow-x-hidden">
 
                 <!-- ПАНЕЛЬ ВЫБОРА ПЕРИОДА -->
@@ -479,6 +500,7 @@
                             </div>
                         </div>
                     </div>
+
                     <div class="bento-card lg:col-span-3 border-t-4 border-t-rose-500">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
                             <div>
@@ -509,7 +531,7 @@
             </div>
         </div>
 
-       <div id="income-screen" class="hidden scroll-area w-full">
+        <div id="income-screen" class="hidden scroll-area w-full">
             <div class="max-w-7xl mx-auto p-4 sm:p-6 grid grid-cols-1 gap-5 overflow-x-hidden">
                 
                 <div class="bento-card min-w-0">
@@ -536,25 +558,25 @@
                 </div>
 
                 <div class="bento-card overflow-hidden p-0">
-               <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-white flex-col sm:flex-row gap-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
-                        <span class="metric-title mb-0">Детализация заказов</span>
-                        <div id="unpaid-summary-container" class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold hidden sm:inline-block">
-                            Сумма ожидаемых выплат по фильтру: <span id="unpaid-summary-sum" class="text-rose-900 font-extrabold">0 ₽</span>
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-white flex-col sm:flex-row gap-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
+                            <span class="metric-title mb-0">Детализация заказов</span>
+                            <div id="unpaid-summary-container" class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold hidden sm:inline-block">
+                                Сумма ожидаемых выплат по фильтру: <span id="unpaid-summary-sum" class="text-rose-900 font-extrabold">0 ₽</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                            <select id="month-filter" onchange="filterOrdersTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-medium min-w-[150px] w-full sm:w-auto">
+                                <option value="all">За все время</option>
+                            </select>
+                            <select id="payment-status-filter" onchange="filterOrdersTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-medium min-w-[150px] w-full sm:w-auto">
+                                <option value="all">Все статусы</option>
+                                <option value="paid">Выплачено</option>
+                                <option value="unpaid">Ожидается</option>
+                                <option value="projected">Прогноз (Тек. месяц)</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                        <select id="month-filter" onchange="filterOrdersTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-medium min-w-[150px] w-full sm:w-auto">
-                            <option value="all">За все время</option>
-                        </select>
-                                <select id="payment-status-filter" onchange="filterOrdersTable()" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none font-medium min-w-[150px] w-full sm:w-auto">
-                            <option value="all">Все статусы</option>
-                            <option value="paid">Выплачено</option>
-                            <option value="unpaid">Ожидается</option>
-                            <option value="projected">Прогноз (Тек. месяц)</option>
-                        </select>
-                    </div>
-                </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm whitespace-nowrap">
                             <thead class="bg-slate-50 text-slate-500 font-medium">
@@ -584,7 +606,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
 
-   <script>
+    <script>
         const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzK-6RUJcQYZykSwtZWq5CawXYcrL5MGWGddzvq3HOKsFXY3Vxl5C39htR0qVhRBCzC/exec';
         let globalData = null;
 
@@ -624,35 +646,33 @@
         window.onload = () => {
             updateCurrentMonthUI();
             
-            // Читаем кэш из localStorage
             const sName = localStorage.getItem('sales_dash_user');
             const sPass = localStorage.getItem('sales_dash_pass');
             const sData = localStorage.getItem('sales_dash_data');
 
-            if(sName && sPass) {
+            if (sName && sPass) {
                 document.getElementById('username').value = sName;
                 document.getElementById('password').value = sPass;
                 
                 if (sData) {
-                    // ЕСЛИ ДАННЫЕ В КЭШЕ ЕСТЬ — МГНОВЕННО ПУСКАЕМ В ДАШБОРД БЕЗ ОЖИДАНИЯ
-                    document.getElementById('auth-screen').classList.add('hidden');
-                    document.getElementById('dashboard-screen').classList.remove('hidden');
-                    document.getElementById('user-greeting').innerText = sName;
-                    
-                    // Важно: пересчитываем отступы после того, как дашборд стал видимым
-                    setTimeout(() => { if (window.initScrollLayout) window.initScrollLayout(); }, 50);
+                    try {
+                        globalData = JSON.parse(sData);
+                        document.getElementById('auth-screen').classList.add('hidden');
+                        document.getElementById('dashboard-screen').classList.remove('hidden');
+                        document.getElementById('user-greeting').innerText = sName;
+                        
+                        setTimeout(() => { if (window.initScrollLayout) window.initScrollLayout(); }, 50);
 
-                    globalData = JSON.parse(sData);
-                    if (typeof Chart !== 'undefined' && Chart.register) {
-                        Chart.register(ChartDataLabels);
+                        if (typeof Chart !== 'undefined' && Chart.register) {
+                            Chart.register(ChartDataLabels);
+                        }
+                        renderDashboard(globalData);
+                        silentUpdate(sName, sPass);
+                    } catch (e) {
+                        localStorage.removeItem('sales_dash_data');
+                        login();
                     }
-                    // Рисуем графики из старых данных
-                    renderDashboard(globalData);
-                    
-                    // Тихий запрос на сервер в фоне для получения актуальных данных
-                    silentUpdate(sName, sPass);
                 } else {
-                    // Если данных в кэше нет
                     login();
                 }
             }
@@ -674,18 +694,14 @@
                 const result = await response.json();
 
                 if (result.status === 'success') {
-                    // Обновляем кэш
                     localStorage.setItem('sales_dash_data', JSON.stringify(result.data));
                     globalData = result.data;
                     
-                    // Перерисовываем главный экран новыми данными
                     renderDashboard(globalData);
                     
-                    // Сбрасываем флаги вкладок, чтобы они перерендерились при переключении
                     globalChartsInitialized = false;
                     incomeTabInitialized = false;
                     
-                    // Если пользователь прямо сейчас на другой вкладке, перерисовываем ее
                     const isGlobalActive = document.getElementById('tab-global').classList.contains('bg-white');
                     const isIncomeActive = document.getElementById('tab-income').classList.contains('bg-white');
                     
@@ -694,9 +710,9 @@
                         initDebtTable();
                     } else if (isIncomeActive) {
                         renderIncomeTab(globalData.income);
+                        incomeTabInitialized = true;
                     }
                 } else {
-                    // Если пароль изменили на сервере — выкидываем на логин
                     logout();
                 }
             } catch (error) {
@@ -709,7 +725,7 @@
         function logout() {
             localStorage.removeItem('sales_dash_user');
             localStorage.removeItem('sales_dash_pass');
-            localStorage.removeItem('sales_dash_data'); // Очищаем кэш при выходе
+            localStorage.removeItem('sales_dash_data');
             
             document.getElementById('dashboard-screen').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
@@ -769,7 +785,6 @@
                     document.getElementById('auth-screen').classList.add('hidden');
                     document.getElementById('dashboard-screen').classList.remove('hidden');
                     
-                    // Пересчитываем отступы после успешного логина
                     setTimeout(() => { if (window.initScrollLayout) window.initScrollLayout(); }, 50);
 
                     document.getElementById('user-greeting').innerText = name;
@@ -788,61 +803,89 @@
                 btnText.classList.remove('hidden'); btnLoader.classList.add('hidden');
             }
         }
-function renderPlans(p, prev) {
-    const date = new Date();
-    const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    const daysPassed = Math.max(1, date.getDate());
 
-    const types = [
-        { key: 'Sum', isMain: true,  plan: p.plan || 0,    fact: (p.revNew || 0) + (p.revRep || 0), prevPct: prev.planPercent || 0,    barClass: 'bg-slate-800' },
-        { key: 'New', isMain: false, plan: p.planNew || 0, fact: p.revNew || 0,                     prevPct: prev.planPercentNew || 0, barClass: 'bg-blue-500' },
-        { key: 'Rep', isMain: false, plan: p.planRep || 0, fact: p.revRep || 0,                     prevPct: prev.planPercentRep || 0, barClass: 'bg-indigo-400' }
-    ];
+        function renderPlans(p, prev) {
+            const date = new Date();
+            const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+            const daysPassed = Math.max(1, date.getDate());
+            const expectedPct = (daysPassed / daysInMonth) * 100;
 
-    types.forEach(t => {
-        const pct = t.plan > 0 ? (t.fact / t.plan) * 100 : 0;
-        const fc = (t.fact / daysPassed) * daysInMonth;
-        const fcPct = t.plan > 0 ? (fc / t.plan) * 100 : 0;
+            const paceLabelEl = document.getElementById('plan-pace-label');
+            if (paceLabelEl) {
+                paceLabelEl.innerText = Math.round(expectedPct) + '%';
+            }
 
-        const pctEl = document.getElementById('plan' + t.key + 'Percent');
-        pctEl.innerText = pct.toFixed(0) + '%';
-        pctEl.className = (t.isMain ? 'text-xl' : 'text-lg') + ' font-extrabold min-w-[3.75rem] text-right tabular-nums shrink-0 ' + (pct >= 100 ? 'text-slate-900' : 'text-slate-800');
+            const types = [
+                { key: 'Sum', isMain: true,  plan: p.plan || 0,    fact: (p.revNew || 0) + (p.revRep || 0), prevPct: prev.planPercent || 0,    barClass: 'bg-slate-800' },
+                { key: 'New', isMain: false, plan: p.planNew || 0, fact: p.revNew || 0,                     prevPct: prev.planPercentNew || 0, barClass: 'bg-blue-500' },
+                { key: 'Rep', isMain: false, plan: p.planRep || 0, fact: p.revRep || 0,                     prevPct: prev.planPercentRep || 0, barClass: 'bg-indigo-400' }
+            ];
 
-        document.getElementById('plan' + t.key + 'Amounts').innerHTML =
-            `<span class="font-semibold text-slate-700">${formatMoney(t.fact)}</span> из ${formatMoney(t.plan)}`;
+            types.forEach(t => {
+                const pct = t.plan > 0 ? (t.fact / t.plan) * 100 : 0;
+                const fc = (t.fact / daysPassed) * daysInMonth;
+                const fcPct = t.plan > 0 ? (fc / t.plan) * 100 : 0;
 
-        const bar = document.getElementById('plan' + t.key + 'Bar');
-        bar.className = 'h-full rounded-full transition-all duration-500 ' + t.barClass;
-        bar.style.width = Math.min(100, pct) + '%';
+                const pctEl = document.getElementById('plan' + t.key + 'Percent');
+                pctEl.innerText = pct.toFixed(0) + '%';
+                pctEl.className = (t.isMain ? 'text-xl' : 'text-lg') + ' font-extrabold min-w-[3.75rem] text-right tabular-nums shrink-0 ' + (pct >= 100 ? 'text-slate-900' : 'text-slate-800');
 
-        const fEl = document.getElementById('plan' + t.key + 'Forecast');
-        fEl.innerText = formatMoney(fc);
-        fEl.className = (t.isMain ? 'text-sm sm:text-base text-slate-900' : 'text-sm text-slate-800') + ' font-bold tabular-nums';
+                document.getElementById('plan' + t.key + 'Amounts').innerHTML =
+                    `<span class="font-semibold text-slate-700">${formatMoney(t.fact)}</span> из ${formatMoney(t.plan)}`;
 
-        const fPctEl = document.getElementById('plan' + t.key + 'ForecastPct');
-        fPctEl.innerText = fcPct.toFixed(0) + '%';
-        if (t.plan <= 0) {
-            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums';
-        } else if (fcPct >= 100) {
-            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums';
-        } else {
-            fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 tabular-nums';
+                const bar = document.getElementById('plan' + t.key + 'Bar');
+                bar.className = 'h-full rounded-full transition-all duration-500 ' + t.barClass;
+                bar.style.width = Math.min(100, pct) + '%';
+
+                const paceEl = document.getElementById('plan' + t.key + 'Pace');
+                const trackEl = document.getElementById('plan' + t.key + 'Track');
+                if (paceEl) {
+                    if (t.plan > 0) {
+                        paceEl.classList.remove('hidden');
+                        paceEl.style.left = Math.min(100, expectedPct).toFixed(1) + '%';
+                        if (trackEl) {
+                            const deltaPace = pct - expectedPct;
+                            const paceStatus = deltaPace >= 0
+                                ? `опережение графика на ${deltaPace.toFixed(0)} п.п.`
+                                : `отставание от графика на ${Math.abs(deltaPace).toFixed(0)} п.п.`;
+                            trackEl.title = `Ожидаемый темп на сегодня: ${Math.round(expectedPct)}% (${paceStatus})`;
+                        }
+                    } else {
+                        paceEl.classList.add('hidden');
+                        if (trackEl) trackEl.removeAttribute('title');
+                    }
+                }
+
+                const fEl = document.getElementById('plan' + t.key + 'Forecast');
+                fEl.innerText = formatMoney(fc);
+                fEl.className = (t.isMain ? 'text-sm sm:text-base text-slate-900' : 'text-sm text-slate-800') + ' font-bold tabular-nums';
+
+                const fPctEl = document.getElementById('plan' + t.key + 'ForecastPct');
+                fPctEl.innerText = fcPct.toFixed(0) + '%';
+                if (t.plan <= 0) {
+                    fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 tabular-nums';
+                } else if (fcPct >= 100) {
+                    fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 tabular-nums';
+                } else {
+                    fPctEl.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200/70 tabular-nums';
+                }
+
+                // Честное сравнение: прогноз текущего месяца vs факт прошлого месяца
+                const diffEl = document.getElementById('plan' + t.key + 'Diff');
+                if (t.plan > 0 && t.prevPct && t.prevPct > 0) {
+                    const diffPercent = ((fcPct - t.prevPct) / t.prevPct) * 100;
+                    const isUp = diffPercent >= 0;
+                    const valStr = Math.abs(diffPercent) >= 100 ? Math.round(Math.abs(diffPercent)) : Math.abs(diffPercent).toFixed(1);
+                    const pillCls = isUp
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                        : 'bg-rose-50 text-rose-600 border-rose-200/60';
+                    diffEl.innerHTML = `<span title="Прогноз (${fcPct.toFixed(0)}%) к итогу прошлого месяца (${t.prevPct.toFixed(0)}%)" class="inline-flex items-center text-[11px] font-semibold px-1.5 py-0.5 rounded-md border ${pillCls} tabular-nums">${isUp ? '↑' : '↓'} ${valStr}%</span>`;
+                } else {
+                    diffEl.innerHTML = '';
+                }
+            });
         }
 
-        const diffEl = document.getElementById('plan' + t.key + 'Diff');
-        if (t.prevPct && t.prevPct > 0) {
-            const diffPercent = ((pct - t.prevPct) / t.prevPct) * 100;
-            const isUp = diffPercent >= 0;
-            const valStr = Math.abs(diffPercent) >= 100 ? Math.round(Math.abs(diffPercent)) : Math.abs(diffPercent).toFixed(1);
-            const pillCls = isUp
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
-                : 'bg-rose-50 text-rose-600 border-rose-200/60';
-            diffEl.innerHTML = `<span title="К прошлому месяцу (${t.prevPct.toFixed(0)}%)" class="inline-flex items-center text-[11px] font-semibold px-1.5 py-0.5 rounded-md border ${pillCls} tabular-nums">${isUp ? '↑' : '↓'} ${valStr}%</span>`;
-        } else {
-            diffEl.innerHTML = '';
-        }
-    });
-}
         function renderDashboard(data) {
             const p = data.personal || {}; 
             const prev = data.prev || {};
@@ -906,22 +949,22 @@ function renderPlans(p, prev) {
             document.getElementById('dept-avg-check-rep').innerHTML = `(Было: ${formatMoney(prev.avgCheckRep || 0)}) ${getShortDiffHtml(avgRep, prev.avgCheckRep)}`;
             setTimeout(() => { document.getElementById('bar-check-rep').style.width = `${(avgRep / maxAvg) * 100}%`; }, 100);
 
-// === ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ ===
-renderPlans(p, prev);
+            // === ПЛАНЫ: СУММАРНЫЙ / НОВЫЕ / ПОВТОРНЫЕ ===
+            renderPlans(p, prev);
 
-// === Выручка: hero-бары новых/повторных ===
-const heroTotal = (p.revNew || 0) + (p.revRep || 0);
-if (heroTotal > 0) {
-    document.getElementById('rev-new-hero').innerText = formatMoney(p.revNew);
-    document.getElementById('rev-rep-hero').innerText = formatMoney(p.revRep);
-    document.getElementById('bar-rev-new').style.width = Math.round(((p.revNew || 0) / heroTotal) * 100) + '%';
-    document.getElementById('bar-rev-rep').style.width = Math.round(((p.revRep || 0) / heroTotal) * 100) + '%';
-} else {
-    document.getElementById('rev-new-hero').innerText = '0 ₽';
-    document.getElementById('rev-rep-hero').innerText = '0 ₽';
-    document.getElementById('bar-rev-new').style.width = '0%';
-    document.getElementById('bar-rev-rep').style.width = '0%';
-}
+            // === Выручка: hero-бары новых/повторных ===
+            const heroTotal = (p.revNew || 0) + (p.revRep || 0);
+            if (heroTotal > 0) {
+                document.getElementById('rev-new-hero').innerText = formatMoney(p.revNew);
+                document.getElementById('rev-rep-hero').innerText = formatMoney(p.revRep);
+                document.getElementById('bar-rev-new').style.width = Math.round(((p.revNew || 0) / heroTotal) * 100) + '%';
+                document.getElementById('bar-rev-rep').style.width = Math.round(((p.revRep || 0) / heroTotal) * 100) + '%';
+            } else {
+                document.getElementById('rev-new-hero').innerText = '0 ₽';
+                document.getElementById('rev-rep-hero').innerText = '0 ₽';
+                document.getElementById('bar-rev-new').style.width = '0%';
+                document.getElementById('bar-rev-rep').style.width = '0%';
+            }
             initPersonalCharts(p);
         }
 
@@ -929,8 +972,22 @@ if (heroTotal > 0) {
 
         function initPersonalCharts(personal) {
             Chart.defaults.font.family = 'Inter';
+
+            // Сразу обновляем счётчики лидов (не ждём скролла)
+            const currentDay = new Date().getDate();
+            const labels = Array.from({ length: currentDay }, (_, i) => i + 1);
+            const dailyData = personal.leadsDaily || {};
+            const realData = labels.map(day => dailyData[day] || 0);
+            const totalLeads = realData.reduce((sum, val) => sum + val, 0);
+            const avgLeads = currentDay > 0 ? totalLeads / currentDay : 0;
+
+            document.getElementById('total-leads-count').innerText = totalLeads;
+            const avgLeadsEl = document.getElementById('avg-leads-per-day');
+            if (avgLeadsEl) {
+                avgLeadsEl.innerText = avgLeads > 0 ? '~' + avgLeads.toFixed(1) : '0';
+            }
             
-lazyLoadChart('revenuePieChart', () => {
+            lazyLoadChart('revenuePieChart', () => {
                 const ctxRev = document.getElementById('revenuePieChart').getContext('2d');
                 if (revChartInst) revChartInst.destroy();
                 revChartInst = new Chart(ctxRev, {
@@ -964,33 +1021,55 @@ lazyLoadChart('revenuePieChart', () => {
 
             lazyLoadChart('leadsChart', () => {
                 const ctxLeads = document.getElementById('leadsChart').getContext('2d');
-                const currentDay = new Date().getDate();
-                const labels = Array.from({length: currentDay}, (_, i) => i + 1);
-                
-                const dailyData = personal.leadsDaily || {};
-                const realData = labels.map(day => dailyData[day] || 0);
-                
-                const totalLeads = realData.reduce((sum, val) => sum + val, 0);
-                document.getElementById('total-leads-count').innerText = totalLeads;
-
-                if(leadsChartInst) leadsChartInst.destroy();
+                if (leadsChartInst) leadsChartInst.destroy();
                 leadsChartInst = new Chart(ctxLeads, {
                     type: 'line',
                     data: {
                         labels: labels,
                         datasets: [{
-                            label: 'Лиды', data: realData,
-                            borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.05)',
-                            borderWidth: 2, tension: 0.3, fill: true,
-                            pointBackgroundColor: '#ffffff', pointBorderColor: '#0f172a',
-                            pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 6
+                            label: 'Лиды',
+                            data: realData,
+                            borderColor: '#0f172a',
+                            backgroundColor: 'rgba(15, 23, 42, 0.06)',
+                            borderWidth: 2,
+                            cubicInterpolationMode: 'monotone',
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#0f172a',
+                            pointBorderWidth: 2,
+                            pointRadius: 3.5,
+                            pointHoverRadius: 6
                         }]
                     },
                     options: {
-                        responsive: true, maintainAspectRatio: false,
+                        responsive: true,
+                        maintainAspectRatio: false,
                         layout: { padding: { top: 20, right: 10 } }, 
-                        plugins: { legend: { display: false }, datalabels: { display: true, align: 'top', color: '#64748b', font: { size: 11, weight: '600' }, formatter: (v) => v > 0 ? v : '' } }, 
-                        scales: { y: { beginAtZero: true, grid: { borderDash: [4, 4], color: '#e2e8f0' }, border: {display: false} }, x: { grid: { display: false }, border: {display: false} } },
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                display: true,
+                                align: 'top',
+                                offset: 3,
+                                color: '#64748b',
+                                font: { size: 11, weight: '600' },
+                                formatter: (v) => v > 0 ? v : ''
+                            }
+                        }, 
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grace: '15%',
+                                ticks: { precision: 0 },
+                                grid: { borderDash: [4, 4], color: '#e2e8f0' },
+                                border: { display: false }
+                            },
+                            x: {
+                                grid: { display: false },
+                                border: { display: false }
+                            }
+                        },
                         interaction: { mode: 'nearest', axis: 'x', intersect: false }
                     }
                 });
@@ -1020,7 +1099,7 @@ lazyLoadChart('revenuePieChart', () => {
             globalScreen.classList.add('hidden');
             incomeScreen.classList.add('hidden');
             
-if (window.resetNavHeader) window.resetNavHeader();
+            if (window.resetNavHeader) window.resetNavHeader();
 
             if (tabName === 'personal') {
                 dashScreen.classList.remove('hidden');
@@ -1028,7 +1107,10 @@ if (window.resetNavHeader) window.resetNavHeader();
             } else if (tabName === 'global') {
                 globalScreen.classList.remove('hidden');
                 btnGlobal.className = activeClass;
-                if (!globalChartsInitialized) initGlobalCharts(); initDebtTable();
+                if (!globalChartsInitialized) {
+                    initGlobalCharts();
+                    initDebtTable();
+                }
             } else if (tabName === 'income') {
                 incomeScreen.classList.remove('hidden');
                 btnIncome.className = activeClass;
@@ -1039,7 +1121,6 @@ if (window.resetNavHeader) window.resetNavHeader();
             }
         }
 
-let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart, gLeadsChart;
         let globalPeriod = window.innerWidth < 640 ? 3 : 6;
         let planChartMode = 'sum';
         const _globalChartObservers = {};
@@ -1517,7 +1598,7 @@ let gRevChart, gSalesChart, gPlanChart, gConvChart, gCheckChart, gPieChart, gLea
             globalChartsInitialized = true;
         }
 
-let currentIncomeOrders = [];
+        let currentIncomeOrders = [];
         let currentIncomeHistory = null;
         let incomeChartInstance = null;
         let incomePeriod = window.innerWidth < 640 ? 3 : 6;
@@ -1722,32 +1803,31 @@ let currentIncomeOrders = [];
                         ? `<span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md text-xs font-bold border border-emerald-200">Да</span>` 
                         : `<span class="bg-amber-50 text-amber-700 px-2 py-1 rounded-md text-xs font-bold border border-amber-200">Нет</span>`;
 
-let statusBadge = '';
-const isProjected = (statusStr === 'projected');
-if (statusStr === 'paid') {
-    statusBadge = `<span class="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-md">Выплачен</span>`;
-} else if (isProjected) {
-    statusBadge = `<span class="text-xs font-bold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-1 rounded-md">Прогноз</span>`;
-    // Не добавляем в сумму ожидаемых выплат — прогноз отключён
-} else {
-    statusBadge = `<span class="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-md">Ожидается к выплате</span>`;
-    totalUnpaidSum += (order.totalIncome || 0); 
-}
+                    let statusBadge = '';
+                    const isProjected = (statusStr === 'projected');
+                    if (statusStr === 'paid') {
+                        statusBadge = `<span class="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-md">Выплачен</span>`;
+                    } else if (isProjected) {
+                        statusBadge = `<span class="text-xs font-bold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-1 rounded-md">Прогноз</span>`;
+                    } else {
+                        statusBadge = `<span class="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-md">Ожидается к выплате</span>`;
+                        totalUnpaidSum += (order.totalIncome || 0); 
+                    }
 
-                   const placeholder = `<span class="text-slate-400 italic text-xs">⚙ В разработке</span>`;
+                    const placeholder = `<span class="text-slate-400 italic text-xs">⚙ В разработке</span>`;
 
-tr.innerHTML = `
-    <td class="px-5 py-4">${order.date}</td>
-    <td class="px-5 py-4 font-semibold text-slate-900">${order.orderId}</td>
-    <td class="px-5 py-4">${formatMoney(order.revPlan)}</td>
-    <td class="px-5 py-4 ${order.debt > 0 ? 'text-rose-500 font-medium' : ''}">${formatMoney(order.debt)}</td>
-    <td class="px-5 py-4">${mfgBadge}</td>
-    <td class="px-5 py-4">${isProjected ? placeholder : formatMoney(order.baseIncome)}</td>
-    <td class="px-5 py-4">${isProjected ? placeholder : order.coeff}</td>
-    <td class="px-5 py-4">${isProjected ? placeholder : formatMoney(order.overprice)}</td>
-    <td class="px-5 py-4 ${isProjected ? '' : 'text-emerald-600 font-bold'}">${isProjected ? placeholder : formatMoney(order.totalIncome)}</td>
-    <td class="px-5 py-4">${statusBadge}</td>
-`;
+                    tr.innerHTML = `
+                        <td class="px-5 py-4">${order.date}</td>
+                        <td class="px-5 py-4 font-semibold text-slate-900">${order.orderId}</td>
+                        <td class="px-5 py-4">${formatMoney(order.revPlan)}</td>
+                        <td class="px-5 py-4 ${order.debt > 0 ? 'text-rose-500 font-medium' : ''}">${formatMoney(order.debt)}</td>
+                        <td class="px-5 py-4">${mfgBadge}</td>
+                        <td class="px-5 py-4">${isProjected ? placeholder : formatMoney(order.baseIncome)}</td>
+                        <td class="px-5 py-4">${isProjected ? placeholder : order.coeff}</td>
+                        <td class="px-5 py-4">${isProjected ? placeholder : formatMoney(order.overprice)}</td>
+                        <td class="px-5 py-4 ${isProjected ? '' : 'text-emerald-600 font-bold'}">${isProjected ? placeholder : formatMoney(order.totalIncome)}</td>
+                        <td class="px-5 py-4">${statusBadge}</td>
+                    `;
                     fragment.appendChild(tr);
                 });
                 tbody.appendChild(fragment);
@@ -1756,17 +1836,17 @@ tr.innerHTML = `
             }
 
             const summaryEl = document.getElementById('unpaid-summary-sum');
-const summaryContainer = document.getElementById('unpaid-summary-container');
-if (summaryEl && summaryContainer) {
-    const isProjectedFilter = document.getElementById('payment-status-filter').value === 'projected';
-    if (isProjectedFilter) {
-        summaryEl.innerText = 'В разработке';
-        summaryContainer.className = 'bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold inline-block';
-    } else {
-        summaryEl.innerText = formatMoney(totalUnpaidSum);
-        summaryContainer.className = 'bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold inline-block';
-    }
-}
+            const summaryContainer = document.getElementById('unpaid-summary-container');
+            if (summaryEl && summaryContainer) {
+                const isProjectedFilter = document.getElementById('payment-status-filter').value === 'projected';
+                if (isProjectedFilter) {
+                    summaryEl.innerText = 'В разработке';
+                    summaryContainer.className = 'bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold inline-block';
+                } else {
+                    summaryEl.innerText = formatMoney(totalUnpaidSum);
+                    summaryContainer.className = 'bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl text-xs font-bold inline-block';
+                }
+            }
         }
 
         function filterOrdersTable() {
@@ -1834,7 +1914,7 @@ if (summaryEl && summaryContainer) {
             document.getElementById('global-debt-sum').innerText = formatMoney(totalDebt);
         }
 
-// ============================================
+        // ============================================
         // ЛОГИКА СКРЫТИЯ/ПОКАЗА НАВИГАЦИИ ПРИ СКРОЛЛЕ (RESIZE OBSERVER + rAF)
         // ============================================
         const portalNav = document.getElementById('portal-nav');
