@@ -307,13 +307,35 @@
             </div>
         </div>
 
-        <!-- 7. КОЛИЧЕСТВО ПРОДАЖ -->
+<!-- 7. СТРУКТУРА ВЫРУЧКИ -->
         <div class="bento-card md:col-span-2 lg:col-span-2">
-            <span class="metric-title">Количество продаж</span>
-            <div class="metric-value" id="sales-count">0</div>
-            <div class="flex gap-2 mt-auto pt-4">
-                <div class="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg flex-1 text-center font-bold text-sm"><span id="sales-new-count">0</span> нов.</div>
-                <div class="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg flex-1 text-center font-bold text-sm"><span id="sales-rep-count">0</span> повт.</div>
+            <span class="metric-title">Структура выручки</span>
+            <div class="flex flex-col sm:flex-row items-center gap-6 my-auto pt-2">
+                <div class="relative w-44 h-44 shrink-0">
+                    <canvas id="revenuePieChart"></canvas>
+                </div>
+                <div class="flex-1 w-full space-y-3">
+                    <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-medium text-slate-500">Новые продажи</span>
+                                <span id="rev-new-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
+                            </div>
+                        </div>
+                        <span id="rev-new-percent" class="text-xl font-extrabold text-blue-600 tabular-nums shrink-0">0%</span>
+                    </div>
+                    <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-medium text-slate-500">Повторные продажи</span>
+                                <span id="rev-rep-struct" class="block text-sm font-bold text-slate-900 tabular-nums">0 ₽</span>
+                            </div>
+                        </div>
+                        <span id="rev-rep-percent" class="text-xl font-extrabold text-indigo-500 tabular-nums shrink-0">0%</span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -329,25 +351,41 @@
             <div class="relative w-full h-64 mt-2"><canvas id="leadsChart"></canvas></div>
         </div>
 
-        <!-- 9. СТРУКТУРА ВЫРУЧКИ -->
-        <div class="bento-card md:col-span-2 lg:col-span-1 flex flex-col items-center">
-            <span class="metric-title w-full text-left">Структура выручки</span>
-            <div class="relative w-full max-w-[180px] h-40 mt-2">
-                <canvas id="revenuePieChart"></canvas>
-            </div>
-            <div class="flex gap-6 mt-auto pt-4 w-full justify-center border-t border-slate-50">
-                <div class="text-center">
-                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Новые</span>
-                    <span id="rev-new-percent" class="text-xl font-extrabold text-blue-600">0%</span>
+        <!-- 9. КОЛИЧЕСТВО ПРОДАЖ -->
+        <div class="bento-card md:col-span-2 lg:col-span-1">
+            <span class="metric-title">Количество продаж</span>
+            <div class="metric-value tabular-nums" id="sales-count">0</div>
+
+            <div class="mt-5">
+                <div class="flex w-full h-2.5 rounded-full overflow-hidden bg-slate-100">
+                    <div id="bar-sales-new" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
+                    <div id="bar-sales-rep" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
                 </div>
-                <div class="text-center">
-                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Повт.</span>
-                    <span id="rev-rep-percent" class="text-xl font-extrabold text-indigo-500">0%</span>
+            </div>
+
+            <div class="space-y-2.5 mt-auto pt-5">
+                <div class="bg-blue-50/70 border border-blue-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
+                        <span class="text-xs font-semibold text-blue-900/70 truncate">Новые</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                        <span id="sales-new-count" class="text-base font-extrabold text-blue-700">0</span>
+                        <span id="sales-new-pct" class="text-[11px] font-bold text-blue-500">0%</span>
+                    </div>
+                </div>
+                <div class="bg-indigo-50/70 border border-indigo-100 px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+                        <span class="text-xs font-semibold text-indigo-900/70 truncate">Повторные</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                        <span id="sales-rep-count" class="text-base font-extrabold text-indigo-600">0</span>
+                        <span id="sales-rep-pct" class="text-[11px] font-bold text-indigo-400">0%</span>
+                    </div>
                 </div>
             </div>
         </div>
-
-    </div>
 </main>
 
 <div id="global-stats-screen" class="hidden scroll-area w-full">
@@ -810,9 +848,12 @@ function renderPlans(p, prev) {
             const prev = data.prev || {};
 
             const totalRev = (p.revNew || 0) + (p.revRep || 0);
+            document.getElementById('rev-new-struct').innerText = formatMoney(p.revNew);
+            document.getElementById('rev-rep-struct').innerText = formatMoney(p.revRep);
             if (totalRev > 0) {
-                document.getElementById('rev-new-percent').innerText = Math.round((p.revNew / totalRev) * 100) + '%';
-                document.getElementById('rev-rep-percent').innerText = Math.round((p.revRep / totalRev) * 100) + '%';
+                const revNewPct = Math.round(((p.revNew || 0) / totalRev) * 100);
+                document.getElementById('rev-new-percent').innerText = revNewPct + '%';
+                document.getElementById('rev-rep-percent').innerText = (100 - revNewPct) + '%';
             } else {
                 document.getElementById('rev-new-percent').innerText = '0%';
                 document.getElementById('rev-rep-percent').innerText = '0%';
@@ -823,9 +864,25 @@ function renderPlans(p, prev) {
             document.getElementById('deb-received').innerText = formatMoney(p.debRec);
             document.getElementById('deb-new').innerText = formatMoney(p.debNew);
             
+            const salesNew = p.salesNew || 0;
+            const salesRep = p.salesRep || 0;
+            const salesSum = salesNew + salesRep;
             document.getElementById('sales-count').innerText = p.salesCount || 0;
-            document.getElementById('sales-new-count').innerText = p.salesNew || 0;
-            document.getElementById('sales-rep-count').innerText = p.salesRep || 0;
+            document.getElementById('sales-new-count').innerText = salesNew;
+            document.getElementById('sales-rep-count').innerText = salesRep;
+            if (salesSum > 0) {
+                const salesNewPct = Math.round((salesNew / salesSum) * 100);
+                const salesRepPct = 100 - salesNewPct;
+                document.getElementById('sales-new-pct').innerText = salesNewPct + '%';
+                document.getElementById('sales-rep-pct').innerText = salesRepPct + '%';
+                document.getElementById('bar-sales-new').style.width = salesNewPct + '%';
+                document.getElementById('bar-sales-rep').style.width = salesRepPct + '%';
+            } else {
+                document.getElementById('sales-new-pct').innerText = '0%';
+                document.getElementById('sales-rep-pct').innerText = '0%';
+                document.getElementById('bar-sales-new').style.width = '0%';
+                document.getElementById('bar-sales-rep').style.width = '0%';
+            }
             
             document.getElementById('conversion').innerText = (p.conversion || 0).toFixed(1) + '%';
             const convData = buildComparisonText(p.conversion, prev.conversion, true);
@@ -873,32 +930,34 @@ if (heroTotal > 0) {
         function initPersonalCharts(personal) {
             Chart.defaults.font.family = 'Inter';
             
-            lazyLoadChart('revenuePieChart', () => {
+lazyLoadChart('revenuePieChart', () => {
                 const ctxRev = document.getElementById('revenuePieChart').getContext('2d');
-                if(revChartInst) revChartInst.destroy();
+                if (revChartInst) revChartInst.destroy();
                 revChartInst = new Chart(ctxRev, {
                     type: 'doughnut',
                     data: {
                         labels: ['Новые', 'Повторные'],
                         datasets: [{
                             data: [personal.revNew || 0, personal.revRep || 0],
-                            backgroundColor: ['#3b82f6', '#818cf8'], borderWidth: 0
+                            backgroundColor: ['#3b82f6', '#818cf8'],
+                            borderWidth: 0,
+                            hoverOffset: 4
                         }]
                     },
                     options: {
-                        responsive: true, maintainAspectRatio: false,
-                        plugins: { 
-                            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 15 } },
-                            datalabels: { 
-                                color: '#ffffff', font: { weight: 'bold', size: 12 },
-                                formatter: (value) => {
-                                    if (value === 0) return '';
-                                    if (value >= 1000000) return (value/1000000).toFixed(1) + 'M';
-                                    if (value >= 1000) return (value/1000).toFixed(0) + 'k';
-                                    return value;
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '68%',
+                        layout: { padding: 4 },
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `${ctx.label}: ${formatMoney(ctx.parsed)}`
                                 }
                             }
-                        }, cutout: '65%'
+                        }
                     }
                 });
             });
